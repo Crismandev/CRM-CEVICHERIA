@@ -1,38 +1,52 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { db } from '../services/db';
-import { supabase } from '../services/supabase';
+import { api } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
-import type { Producto, Orden, Mesa } from '../types/database';
+import type { Producto, Mesa, TurnoCaja, Insumo } from '../types/database';
 import { ProductGrid } from '../components/pos/ProductGrid';
 import { TicketSidebar } from '../components/pos/TicketSidebar';
-import { PrintReceipt } from '../components/pos/PrintReceipt';
-import { TrendingUp, ShoppingBag, AlertTriangle, ArrowLeft, User, Plus, Trash2, X, Search, CheckCircle } from 'lucide-react';
+import { 
+  TrendingUp, ShoppingBag, AlertTriangle, ArrowLeft, Plus, 
+  Trash2, X, Search, DollarSign, Wallet
+} from 'lucide-react';
 
 export const POSPage: React.FC = () => {
-  const { user, isAdmin } = useAuth();
-  const { activeTable, setActiveTable, clearCart, cart } = useCart();
+  const { user, isAdmin, isCajero } = useAuth();
+  const { activeTable, setActiveTable, clearCart } = useCart();
   const { showToast } = useToast();
   const { askConfirm } = useConfirm();
+  
   const [showAddMesaModal, setShowAddMesaModal] = useState(false);
   const [nuevaMesaNombre, setNuevaMesaNombre] = useState('');
+  const [nuevaMesaCapacidad, setNuevaMesaCapacidad] = useState(4);
   const [showCartMobile, setShowCartMobile] = useState(false);
   
-  // Filtros de Mesas responsivos y rápidos
-  const [mesaSearch, setMesaSearch] = useState('');
-  const [mesaFilterTab, setMesaFilterTab] = useState<'Todas' | 'Salón' | 'Barra' | 'Terraza' | 'Otras'>('Todas');
+  // Turno de Caja (Arqueo)
+  const [turnoActual, setTurnoActual] = useState<TurnoCaja | null>(null);
+  const [showAbrirTurnoModal, setShowAbrirTurnoModal] = useState(false);
+  const [showCerrarTurnoModal, setShowCerrarTurnoModal] = useState(false);
+  const [montoAperturaInput, setMontoAperturaInput] = useState('100.00');
+  const [montoContadoInput, setMontoContadoInput] = useState('');
+  
+  // Insumos críticos
+  const [insumosCriticos, setInsumosCriticos] = useState<Insumo[]>([]);
+  const [showAlertasModal, setShowAlertasModal] = useState(false);
 
-  // Reset mobile cart view when table changes
+  // Filtros de Mesas
+  const [mesaSearch, setMesaSearch] = useState('');
+  const [mesaFilterTab, setMesaFilterTab] = useState<'Todas' | 'LIBRE' | 'OCUPADA' | 'EN_COBRANZA'>('Todas');
+
   useEffect(() => {
     setShowCartMobile(false);
   }, [activeTable]);
+
   const [productos, setProductos] = useState<Producto[]>([]);
   const [mesas, setMesas] = useState<Mesa[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMesas, setLoadingMesas] = useState(true);
-  const [printData, setPrintData] = useState<{ orden: Orden; items: any[] } | null>(null);
 
   const [metrics, setMetrics] = useState({
     totalSales: 0,
@@ -40,25 +54,15 @@ export const POSPage: React.FC = () => {
     lowStockCount: 0,
   });
 
-  const meserosDisponibles = ['admin@elpuerto.com', 'usuario@elpuerto.com', 'usuario2@elpuerto.com'];
-
-  // Clasificación y filtrado de mesas dinámico
   const filteredMesas = useMemo(() => {
     return mesas.filter((m) => {
-      const matchesSearch = m.nombre.toLowerCase().includes(mesaSearch.toLowerCase());
+      const matchesSearch = (m.nombre || '').toLowerCase().includes(mesaSearch.toLowerCase()) ||
+                            String(m.numero || '').includes(mesaSearch);
       if (!matchesSearch) return false;
 
+      const estadoNormalizado = (m.estado || '').toUpperCase();
       if (mesaFilterTab === 'Todas') return true;
-      const nombreLower = m.nombre.toLowerCase();
-      if (mesaFilterTab === 'Barra') return nombreLower.includes('barra');
-      if (mesaFilterTab === 'Terraza') return nombreLower.includes('terraza');
-      if (mesaFilterTab === 'Salón') {
-        return nombreLower.includes('salón') || nombreLower.includes('salon') || nombreLower.includes('mesa');
-      }
-      if (mesaFilterTab === 'Otras') {
-        return !nombreLower.includes('barra') && !nombreLower.includes('terraza') && !nombreLower.includes('salón') && !nombreLower.includes('salon') && !nombreLower.includes('mesa');
-      }
-      return true;
+      return estadoNormalizado === mesaFilterTab;
     });
   }, [mesas, mesaSearch, mesaFilterTab]);
 
@@ -68,7 +72,7 @@ export const POSPage: React.FC = () => {
       const data = await db.getProductos();
       setProductos(data);
     } catch (err: any) {
-      console.error('Error fetching products:', err);
+      console.error('Error al obtener productos:', err);
     } finally {
       setLoading(false);
     }
@@ -80,86 +84,64 @@ export const POSPage: React.FC = () => {
       const data = await db.getMesas();
       setMesas(data);
     } catch (err: any) {
-      console.error('Error fetching tables:', err);
+      console.error('Error al obtener mesas:', err);
     } finally {
       setLoadingMesas(false);
     }
   }, []);
 
-  const fetchMetrics = useCallback(async () => {
+  const fetchTurno = useCallback(async () => {
     try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      const { data: ordersToday, error: ordersError } = await supabase
-        .from('ordenes')
-        .select('total, estado')
-        .gte('fecha_creacion', today.toISOString());
-
-      const { data: lowStockProducts, error: stockError } = await supabase
-        .from('productos')
-        .select('id')
-        .eq('activo', true)
-        .lte('stock_disponible', 5);
-
-      if (!ordersError && !stockError) {
-        const pagadas = (ordersToday || []).filter((o) => o.estado === 'pagado');
-        const salesSum = pagadas.reduce((acc, o) => acc + Number(o.total), 0);
-        
-        setMetrics({
-          totalSales: salesSum,
-          orderCount: pagadas.length,
-          lowStockCount: (lowStockProducts || []).length,
-        });
-      }
+      const turno = await api.getTurnoActual();
+      setTurnoActual(turno);
     } catch (err) {
-      console.error('Error fetching metrics:', err);
+      console.error('Error al verificar turno:', err);
     }
   }, []);
 
-  // Suscripción Realtime para Mesas
+  const fetchMetrics = useCallback(async () => {
+    try {
+      const metricasRes = await api.getDashboardMetricas();
+      const criticos = await api.getInsumosCriticos();
+      setInsumosCriticos(criticos || []);
+      setMetrics({
+        totalSales: Number(metricasRes?.totalVentasHoy ?? metricasRes?.ventasHoy ?? 0),
+        orderCount: Number(metricasRes?.totalPedidosCobradosHoy ?? metricasRes?.pedidosHoy ?? 0),
+        lowStockCount: criticos?.length || 0,
+      });
+    } catch (err) {
+      console.error('Error al obtener métricas:', err);
+    }
+  }, []);
+
   useEffect(() => {
     fetchMesas();
     fetchProductos();
+    fetchTurno();
+    fetchMetrics();
     
     const subscription = db.subscribeToMesas(() => {
       fetchMesas();
     });
 
+    const interval = setInterval(() => {
+      fetchMetrics();
+    }, 15000);
+
     return () => {
       subscription.unsubscribe();
+      clearInterval(interval);
     };
-  }, [fetchMesas, fetchProductos]);
+  }, [fetchMesas, fetchProductos, fetchTurno, fetchMetrics]);
 
-  // Recargar métricas periódicamente o al cambiar mesas
-  useEffect(() => {
-    fetchMetrics();
-  }, [mesas, fetchMetrics]);
-
-  const refreshPageData = () => {
-    fetchProductos();
-    fetchMetrics();
-  };
-
-  // Acciones de Mesas
   const handleOcuparMesa = async (mesa: Mesa) => {
     try {
-      // Por defecto, se asigna al usuario actual
       const meseroAsignado = user?.email || 'Desconocido';
       await db.updateMesaEstado(mesa.id, 'ocupada', meseroAsignado);
-      // Ir directo a tomar pedido
       setActiveTable(mesa.nombre);
     } catch (err: any) {
       console.error('Error al ocupar mesa:', err);
-    }
-  };
-
-  const handleReasignarMesero = async (mesa: Mesa, nuevoMesero: string) => {
-    if (!isAdmin) return; // Solo admin
-    try {
-      await db.updateMesaEstado(mesa.id, 'ocupada', nuevoMesero);
-    } catch (err: any) {
-      console.error('Error al reasignar mesero:', err);
+      showToast('Error al ocupar mesa: ' + (err.message || err), 'error');
     }
   };
 
@@ -177,16 +159,13 @@ export const POSPage: React.FC = () => {
             setActiveTable(null);
           }, 50);
           showToast(`La ${mesa.nombre} ha sido liberada.`, 'info');
+          fetchMesas();
         } catch (err: any) {
           console.error('Error al liberar mesa:', err);
           showToast('Error al liberar mesa: ' + (err.message || err), 'error');
         }
       }
     });
-  };
-
-  const handleAgregarMesaClick = () => {
-    setShowAddMesaModal(true);
   };
 
   const handleAgregarMesaSubmit = async (e: React.FormEvent) => {
@@ -196,31 +175,52 @@ export const POSPage: React.FC = () => {
       return;
     }
     try {
-      await db.addMesa(nuevaMesaNombre.trim());
+      await db.addMesa(nuevaMesaNombre.trim(), nuevaMesaCapacidad);
       showToast(`Mesa "${nuevaMesaNombre.trim()}" agregada exitosamente.`, 'success');
       setShowAddMesaModal(false);
       setNuevaMesaNombre('');
+      setNuevaMesaCapacidad(4);
       fetchMesas();
     } catch (err: any) {
       showToast('Error al agregar mesa: ' + (err.message || err), 'error');
     }
   };
 
-  const handleEliminarMesa = (mesa: Mesa) => {
-    askConfirm({
-      title: 'Eliminar Mesa',
-      message: `¿Está seguro de que desea eliminar permanentemente la ${mesa.nombre}? Esta acción no se puede deshacer.`,
-      confirmText: 'Eliminar Mesa',
-      onConfirm: async () => {
-        try {
-          await db.deleteMesa(mesa.id);
-          showToast(`La ${mesa.nombre} fue eliminada exitosamente.`, 'success');
-          fetchMesas();
-        } catch (err: any) {
-          showToast('Error al eliminar mesa: ' + (err.message || err), 'error');
-        }
-      }
-    });
+  const handleAbrirTurno = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const monto = parseFloat(montoAperturaInput);
+    if (isNaN(monto) || monto < 0) {
+      showToast('Monto de apertura inválido', 'error');
+      return;
+    }
+    try {
+      const nuevoTurno = await api.abrirTurno(monto);
+      setTurnoActual(nuevoTurno);
+      setShowAbrirTurnoModal(false);
+      showToast(`Turno aperturado con S/ ${monto.toFixed(2)}`, 'success');
+    } catch (err: any) {
+      showToast(err.message || 'Error al aperturar turno', 'error');
+    }
+  };
+
+  const handleCerrarTurno = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const contado = parseFloat(montoContadoInput);
+    if (isNaN(contado) || contado < 0) {
+      showToast('Ingrese el monto físico contado en caja', 'error');
+      return;
+    }
+    try {
+      const turnoCerrado = await api.cerrarTurno(contado);
+      setTurnoActual(null);
+      setShowCerrarTurnoModal(false);
+      const dif = turnoCerrado.diferencia ?? 0;
+      const estadoDif = dif >= 0 ? `sobrante/cuadrado de S/ ${dif.toFixed(2)}` : `faltante de S/ ${Math.abs(dif).toFixed(2)}`;
+      showToast(`Cierre de caja completado con ${estadoDif}.`, 'success');
+      fetchTurno();
+    } catch (err: any) {
+      showToast(err.message || 'Error al cerrar turno', 'error');
+    }
   };
 
   const activeMesaObj = mesas.find(m => m.nombre === activeTable);
@@ -231,8 +231,8 @@ export const POSPage: React.FC = () => {
       {!activeTable ? (
         <div className="flex-1 flex flex-col overflow-y-auto bg-slate-50 p-6 space-y-6">
           
-          {/* Banner de Métricas */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-shrink-0">
+          {/* Banner de Métricas & Estado de Caja */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 flex-shrink-0">
             <div className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div className="space-y-1">
                 <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Ventas de Hoy</span>
@@ -245,335 +245,287 @@ export const POSPage: React.FC = () => {
 
             <div className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
               <div className="space-y-1">
-                <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Pedidos Cobrados</span>
-                <h4 className="text-lg font-black text-slate-800 leading-none">{metrics.orderCount} ordenes</h4>
+                <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Pedidos Atendidos</span>
+                <h4 className="text-lg font-black text-slate-800 leading-none">{metrics.orderCount} órdenes</h4>
               </div>
-              <div className="p-2.5 bg-slate-100 rounded-lg text-slate-600">
+              <div className="p-2.5 bg-blue-50 rounded-lg text-blue-600">
                 <ShoppingBag className="h-5 w-5" />
               </div>
             </div>
 
-            <div className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
+            {/* Alerta de Stock de Insumos (Brecha B10) */}
+            <div 
+              onClick={() => setShowAlertasModal(true)}
+              className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-2xs cursor-pointer hover:border-amber-300 transition-colors"
+            >
               <div className="space-y-1">
-                <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Alertas de Stock</span>
-                <h4 className="text-lg font-black text-slate-800 leading-none">{metrics.lowStockCount} platos</h4>
+                <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Insumos Críticos</span>
+                <h4 className={`text-lg font-black leading-none ${metrics.lowStockCount > 0 ? 'text-amber-600' : 'text-slate-800'}`}>
+                  {metrics.lowStockCount} alertas
+                </h4>
               </div>
-              <div className={`p-2.5 rounded-lg ${metrics.lowStockCount > 0 ? 'bg-red-50 text-red-600 animate-pulse' : 'bg-slate-100 text-slate-600'}`}>
+              <div className={`p-2.5 rounded-lg ${metrics.lowStockCount > 0 ? 'bg-amber-100 text-amber-700 animate-pulse' : 'bg-slate-100 text-slate-500'}`}>
                 <AlertTriangle className="h-5 w-5" />
               </div>
             </div>
-          </div>
 
-          {/* Sección de Mesas */}
-          <div className="space-y-4">
-            {/* Controles de Búsqueda, Filtros y Gestión */}
-            <div className="bg-white p-3 border border-slate-200 rounded-xl shadow-2xs space-y-3">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-2 border-b border-slate-100">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-xs font-black text-slate-800 uppercase tracking-wider">Distribución de Mesas</h3>
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase text-slate-400">
-                    <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Libres</span>
-                    <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-indigo-500"></span> Propias</span>
-                    <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-rose-500"></span> Otras</span>
-                  </div>
-                </div>
-                {isAdmin && (
-                  <button
-                    onClick={handleAgregarMesaClick}
-                    className="py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-black uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
-                  >
-                    <Plus className="h-2.5 w-2.5" />
-                    Nueva Mesa
-                  </button>
-                )}
+            {/* Turno de Caja (Brecha B3) */}
+            <div className="bg-white border border-slate-200 rounded-lg p-4 flex items-center justify-between shadow-2xs">
+              <div className="space-y-1">
+                <span className="text-2xs font-bold text-slate-400 uppercase tracking-wider block">Caja Registradora</span>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${
+                  turnoActual ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                }`}>
+                  {turnoActual ? 'TURNO ABIERTO' : 'CAJA CERRADA'}
+                </span>
               </div>
-
-              <div className="flex flex-col md:flex-row gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Buscar mesa rápidamente..."
-                    value={mesaSearch}
-                    onChange={(e) => setMesaSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:bg-white focus:border-slate-400 placeholder:text-slate-400 transition-colors"
-                  />
-                  {mesaSearch && (
+              {(isAdmin || isCajero) && (
+                <div>
+                  {!turnoActual ? (
                     <button
-                      onClick={() => setMesaSearch('')}
-                      className="absolute right-3 top-2 text-2xs font-extrabold text-slate-400 hover:text-slate-600"
+                      onClick={() => setShowAbrirTurnoModal(true)}
+                      className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      Limpiar
+                      <Wallet className="h-3.5 w-3.5" /> Abrir
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setMontoContadoInput(String(turnoActual.montoEsperado || ''));
+                        setShowCerrarTurnoModal(true);
+                      }}
+                      className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <DollarSign className="h-3.5 w-3.5" /> Arqueo
                     </button>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1 bg-slate-50 p-0.5 rounded-lg border border-slate-200">
-                  {(['Todas', 'Salón', 'Barra', 'Terraza', 'Otras'] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      onClick={() => setMesaFilterTab(tab)}
-                      className={`px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer ${
-                        mesaFilterTab === tab
-                          ? 'bg-white text-slate-800 shadow-3xs'
-                          : 'text-slate-500 hover:text-slate-800'
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
+            </div>
+          </div>
+
+          {/* Filtros de Mesas */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-4 border border-slate-200 rounded-lg shadow-2xs">
+            <div className="flex flex-wrap items-center gap-2">
+              {(['Todas', 'LIBRE', 'OCUPADA', 'EN_COBRANZA'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setMesaFilterTab(tab)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase transition-all duration-150 cursor-pointer ${
+                    mesaFilterTab === tab
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab === 'Todas' ? 'Todas las Mesas' : tab.replace('_', ' ')}
+                </button>
+              ))}
             </div>
 
+            <div className="flex items-center gap-3 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar mesa o número..."
+                  value={mesaSearch}
+                  onChange={(e) => setMesaSearch(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-md text-xs font-medium focus:outline-none focus:border-slate-500"
+                />
+              </div>
+
+              {isAdmin && (
+                <button
+                  onClick={() => setShowAddMesaModal(true)}
+                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+                >
+                  <Plus className="h-4 w-4" /> Nueva Mesa
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Grilla de 22 Mesas (Brecha B6) */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {loadingMesas ? (
-              <div className="flex justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-600"></div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                {filteredMesas.length === 0 ? (
-                  <div className="col-span-full p-8 text-center text-slate-400 bg-white border border-slate-200 rounded-lg font-bold">
-                    No se encontraron mesas que coincidan con la búsqueda.
+              <div className="col-span-full py-12 text-center text-slate-400">Cargando mesas del salón...</div>
+            ) : filteredMesas.map((mesa) => {
+              const estado = (mesa.estado || 'LIBRE').toUpperCase();
+              const isLibre = estado === 'LIBRE';
+              const isCobranza = estado === 'EN_COBRANZA';
+
+              return (
+                <div
+                  key={mesa.id}
+                  className={`relative border rounded-xl p-4 flex flex-col justify-between transition-all duration-150 hover:shadow-md ${
+                    isLibre
+                      ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400'
+                      : isCobranza
+                      ? 'bg-amber-50/60 border-amber-300 hover:border-amber-500'
+                      : 'bg-rose-50/40 border-rose-200 hover:border-rose-400'
+                  }`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="font-black text-slate-800 text-sm">{mesa.nombre}</h4>
+                      <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider block">
+                        Capacidad: {mesa.capacidad || 4} pers.
+                      </span>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                      isLibre
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : isCobranza
+                        ? 'bg-amber-100 text-amber-800 animate-pulse'
+                        : 'bg-rose-100 text-rose-800'
+                    }`}>
+                      {isLibre ? 'Libre' : isCobranza ? 'Cobranza' : 'Ocupada'}
+                    </span>
                   </div>
-                ) : (
-                  filteredMesas.map((mesa) => {
-                    const isOccupied = mesa.estado === 'ocupada';
-                    const isAttendingMe = mesa.atendido_por === user?.email;
-                    const canManage = isAdmin || isAttendingMe;
-                    const meseroIniciales = mesa.atendido_por ? mesa.atendido_por.split('@')[0] : '';
 
-                    const handleClickMesa = () => {
-                      if (!isOccupied) {
-                        handleOcuparMesa(mesa);
-                      } else if (canManage) {
-                        setActiveTable(mesa.nombre);
-                      } else {
-                        showToast(`Mesa ocupada por ${mesa.atendido_por?.split('@')[0]}`, 'error');
-                      }
-                    };
+                  {mesa.atendidoPor && (
+                    <div className="mt-2 text-[11px] text-slate-600 truncate">
+                      Atiende: <span className="font-semibold">{mesa.atendidoPor.split('@')[0]}</span>
+                    </div>
+                  )}
 
-                    return (
-                      <div
-                        key={mesa.id}
-                        onClick={handleClickMesa}
-                        className={`relative aspect-[4/3] rounded-xl border-2 p-3 flex flex-col justify-between transition-all duration-200 cursor-pointer select-none group text-left ${
-                          isOccupied
-                            ? isAttendingMe
-                              ? 'border-indigo-500 bg-indigo-50/20 hover:bg-indigo-50/40 shadow-2xs'
-                              : 'border-rose-200 bg-rose-50/20 hover:bg-rose-50/30'
-                            : 'border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/20 hover:shadow-xs'
-                        }`}
+                  <div className="mt-4 flex items-center gap-2">
+                    {isLibre ? (
+                      <button
+                        onClick={() => handleOcuparMesa(mesa)}
+                        className="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold cursor-pointer transition-colors"
                       >
-                        {/* Fila superior: Nombre mesa y controles de borrado/liberación */}
-                        <div className="flex justify-between items-start gap-1">
-                          <h4 className="font-extrabold text-sm sm:text-base text-slate-800 leading-tight">
-                            {mesa.nombre}
-                          </h4>
-                          
-                          <div className="flex items-center gap-1">
-                            {/* Acción rápida para liberar */}
-                            {isOccupied && canManage && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleLiberarMesa(mesa);
-                                }}
-                                className="p-1 bg-white hover:bg-rose-100 text-rose-500 rounded border border-rose-100 shadow-3xs transition-colors"
-                                title="Liberar mesa vaciando pedido"
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            )}
-                            {isAdmin && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEliminarMesa(mesa);
-                                }}
-                                className="p-1 bg-white hover:bg-red-50 text-slate-400 hover:text-red-600 rounded border border-slate-100 shadow-3xs transition-colors opacity-0 group-hover:opacity-100"
-                                title="Eliminar Mesa"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Fila inferior: Estado del mesero e indicador visual */}
-                        <div className="flex justify-between items-center gap-1.5 pt-1.5 border-t border-slate-100">
-                          <div className="flex items-center gap-1 overflow-hidden flex-1">
-                            {isOccupied ? (
-                              <>
-                                <User className={`h-3 w-3 flex-shrink-0 ${isAttendingMe ? 'text-indigo-600' : 'text-rose-500'}`} />
-                                {isAdmin ? (
-                                  <select
-                                    value={mesa.atendido_por || ''}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onChange={(e) => handleReasignarMesero(mesa, e.target.value)}
-                                    className="text-[9px] font-black text-slate-600 border border-slate-200 rounded px-1 py-0.5 bg-white focus:outline-none cursor-pointer max-w-[80px] truncate"
-                                  >
-                                    {meserosDisponibles.map(m => (
-                                      <option key={m} value={m}>{m.split('@')[0]}</option>
-                                    ))}
-                                  </select>
-                                ) : (
-                                  <span className={`text-[9px] font-black uppercase tracking-wider truncate ${
-                                    isAttendingMe ? 'text-indigo-700' : 'text-rose-600'
-                                  }`}>
-                                    {meseroIniciales}
-                                  </span>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-[9px] font-black text-emerald-600 uppercase tracking-widest flex items-center gap-0.5">
-                                <CheckCircle className="h-3 w-3" /> Libre
-                              </span>
-                            )}
-                          </div>
-                          
-                          {/* Punto de color de estado */}
-                          <span className={`h-2.5 w-2.5 rounded-full flex-shrink-0 ${
-                            isOccupied
-                              ? isAttendingMe
-                                ? 'bg-indigo-500 animate-pulse'
-                                : 'bg-rose-500'
-                              : 'bg-emerald-500'
-                          }`} />
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
+                        Abrir Mesa
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          onClick={() => setActiveTable(mesa.nombre)}
+                          className="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          Ver Comanda
+                        </button>
+                        <button
+                          onClick={() => handleLiberarMesa(mesa)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded border border-slate-200 hover:border-rose-200 cursor-pointer"
+                          title="Liberar mesa"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
-        /* VISTA 2: TOMA DE PEDIDO ACTIVA (Se selecciona una mesa) */
-        <div className="flex flex-1 h-full overflow-hidden relative">
-          
-          {/* Grilla de productos (izquierda) */}
-          <div className="flex-1 flex flex-col overflow-hidden w-full">
-            
-            {/* Barra superior de Mesa Activa */}
-            <div className="min-h-14 py-2 bg-white border-b border-slate-200 px-4 md:px-6 flex flex-wrap items-center justify-between flex-shrink-0 gap-3">
-              <button
-                onClick={() => setActiveTable(null)}
-                className="flex items-center gap-2 py-1.5 px-3 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-2xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Volver a Mesas</span>
-                <span className="sm:hidden">Volver</span>
-              </button>
-              
-              <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                <span className="hidden xs:inline text-3xs font-black uppercase text-slate-400 tracking-wider">Ordenando en:</span>
-                <span className="px-3 py-1 bg-slate-900 text-white rounded-full text-xs font-black uppercase tracking-wider">
-                  🏠 {activeTable}
-                </span>
-                {activeMesaObj?.atendido_por && (
-                  <span className="px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-full text-2xs font-bold truncate max-w-[140px] sm:max-w-none">
-                    👤 {activeMesaObj.atendido_por.split('@')[0]}
-                  </span>
-                )}
-                
+        /* VISTA 2: TOMA DE PEDIDO CON PRODUCTOS Y TICKET SIDEBAR */
+        <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
+            {/* Header del Salón */}
+            <div className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-4">
                 <button
-                  onClick={() => setShowCartMobile(true)}
-                  className="lg:hidden flex items-center gap-1.5 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-2xs font-extrabold uppercase tracking-wider cursor-pointer transition-colors"
+                  onClick={() => setActiveTable(null)}
+                  className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer flex items-center gap-1 text-xs font-bold"
                 >
-                  <ShoppingBag className="h-3.5 w-3.5" />
-                  Pedido ({cart.reduce((sum, item) => sum + item.cantidad, 0)})
+                  <ArrowLeft className="h-4 w-4" /> Salón
                 </button>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 leading-none">{activeTable}</h3>
+                  <span className="text-[11px] text-slate-500 font-semibold">
+                    Capacidad: {activeMesaObj?.capacidad || 4} comensales
+                  </span>
+                </div>
               </div>
+
+              {/* Botón flotante móvil para abrir carrito */}
+              <button
+                onClick={() => setShowCartMobile(true)}
+                className="lg:hidden px-3 py-1.5 bg-emerald-600 text-white rounded-md text-xs font-bold cursor-pointer"
+              >
+                Ver Comanda
+              </button>
             </div>
 
-            {/* Grilla */}
-            <div className="flex-1 overflow-hidden">
+            {/* Grilla de Productos */}
+            <div className="flex-1 overflow-y-auto p-6">
               <ProductGrid productos={productos} loading={loading} />
             </div>
           </div>
 
-          {/* Overlay background for mobile ticket view */}
-          {showCartMobile && (
-            <div 
-              className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-30 lg:hidden transition-opacity duration-200"
-              onClick={() => setShowCartMobile(false)}
-            />
-          )}
-
-          {/* Ticket lateral derecho */}
-          <div className={`
-            fixed lg:relative inset-y-0 right-0 z-40 w-full sm:w-96 lg:w-96 bg-white border-l lg:border-slate-200
-            transform transition-transform duration-250 ease-in-out lg:transform-none flex flex-col h-full
-            ${showCartMobile ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
-          `}>
+          {/* Ticket Sidebar Derecho */}
+          <div className="hidden lg:block w-96 border-l border-slate-200 bg-white">
             <TicketSidebar 
-              onCheckoutSuccess={() => {
-                // Liberar la mesa tras cobrar exitosamente
-                if (activeMesaObj) {
-                  db.updateMesaEstado(activeMesaObj.id, 'libre', null).then(() => {
-                    fetchMesas();
-                  });
-                }
-                setActiveTable(null);
-                refreshPageData();
-                setShowCartMobile(false);
+              activeMesaId={activeMesaObj?.id || activeMesaObj?.idMesa}
+              onOrderSuccess={() => {
+                fetchMesas();
+                fetchMetrics();
               }} 
-              setPrintData={setPrintData}
-              onCloseMobile={() => setShowCartMobile(false)}
             />
           </div>
+
+          {/* Ticket Sidebar Móvil Drawer */}
+          {showCartMobile && (
+            <div className="fixed inset-0 z-50 lg:hidden flex">
+              <div 
+                className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+                onClick={() => setShowCartMobile(false)}
+              />
+              <div className="relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10">
+                <TicketSidebar 
+                  activeMesaId={activeMesaObj?.id || activeMesaObj?.idMesa}
+                  onOrderSuccess={() => {
+                    fetchMesas();
+                    fetchMetrics();
+                    setShowCartMobile(false);
+                  }} 
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Modal para Agregar Mesa */}
-      {showAddMesaModal && (
-        <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-sm w-full overflow-hidden animate-slide-in">
-            {/* Header */}
-            <div className="px-5 py-4 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Plus className="h-5 w-5 text-slate-700" />
-                <h3 className="font-extrabold text-slate-800 uppercase tracking-wide text-xs">Agregar Mesa / Barra</h3>
-              </div>
-              <button
-                onClick={() => setShowAddMesaModal(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-              >
+      {/* Modal: Apertura de Turno (Brecha B3) */}
+      {showAbrirTurnoModal && (
+        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-black text-slate-900 text-base">Apertura de Caja Registradora</h3>
+              <button onClick={() => setShowAbrirTurnoModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="h-5 w-5" />
               </button>
             </div>
-
-            {/* Formulario */}
-            <form onSubmit={handleAgregarMesaSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleAbrirTurno} className="space-y-4">
               <div>
-                <label className="block text-3xs font-black text-slate-400 uppercase tracking-widest mb-1.5">
-                  Nombre / Ubicación *
-                </label>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Monto de Apertura (S/)</label>
                 <input
-                  type="text"
+                  type="number"
+                  step="0.01"
                   required
-                  value={nuevaMesaNombre}
-                  onChange={(e) => setNuevaMesaNombre(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-slate-500 text-sm placeholder-slate-400 bg-slate-50/50"
-                  placeholder="Ej: Mesa 7 o Barra 3"
+                  value={montoAperturaInput}
+                  onChange={(e) => setMontoAperturaInput(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-bold focus:outline-none focus:border-emerald-500"
+                  placeholder="100.00"
                 />
+                <span className="text-[11px] text-slate-400 mt-1 block">Fondo de caja para cambio y vueltos.</span>
               </div>
-
-              {/* Acciones */}
-              <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowAddMesaModal(false)}
-                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer"
+                  onClick={() => setShowAbrirTurnoModal(false)}
+                  className="flex-1 py-2 bg-slate-100 text-slate-700 rounded-md text-xs font-bold"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer"
+                  className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold"
                 >
-                  Agregar
+                  Aperturar Turno
                 </button>
               </div>
             </form>
@@ -581,8 +533,175 @@ export const POSPage: React.FC = () => {
         </div>
       )}
 
-      {/* Componente para la impresión física (oculto en pantalla) */}
-      <PrintReceipt printData={printData} />
+      {/* Modal: Cierre y Arqueo de Caja (Brecha B3) */}
+      {showCerrarTurnoModal && turnoActual && (
+        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-black text-slate-900 text-base">Arqueo y Cierre de Caja</h3>
+              <button onClick={() => setShowCerrarTurnoModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleCerrarTurno} className="space-y-4">
+              <div className="bg-slate-50 p-4 rounded-lg space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Monto de Apertura:</span>
+                  <span className="font-bold text-slate-800">S/ {turnoActual.montoApertura.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Monto Esperado en Sistema:</span>
+                  <span className="font-extrabold text-emerald-700 text-sm">S/ {(turnoActual.montoEsperado ?? 0).toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Monto Físico Contado (Efectivo)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  value={montoContadoInput}
+                  onChange={(e) => setMontoContadoInput(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-bold focus:outline-none focus:border-slate-800"
+                  placeholder="0.00"
+                />
+              </div>
+
+              {montoContadoInput && !isNaN(parseFloat(montoContadoInput)) && (
+                <div className={`p-3 rounded-lg text-xs font-bold flex justify-between ${
+                  (parseFloat(montoContadoInput) - (turnoActual.montoEsperado ?? 0)) >= 0
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                }`}>
+                  <span>Diferencia de Arqueo:</span>
+                  <span>
+                    S/ {(parseFloat(montoContadoInput) - (turnoActual.montoEsperado ?? 0)).toFixed(2)}
+                    {(parseFloat(montoContadoInput) - (turnoActual.montoEsperado ?? 0)) < 0 ? ' (Faltante)' : ' (Conforme/Sobrante)'}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCerrarTurnoModal(false)}
+                  className="flex-1 py-2 bg-slate-100 text-slate-700 rounded-md text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-md text-xs font-bold cursor-pointer"
+                >
+                  Confirmar Cierre de Turno
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Alertas de Stock de Insumos (Brecha B10) */}
+      {showAlertasModal && (
+        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-lg w-full p-6 shadow-xl border border-slate-200">
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-500" />
+                <h3 className="font-black text-slate-900 text-base">Alertas de Insumos Críticos</h3>
+              </div>
+              <button onClick={() => setShowAlertasModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            
+            {insumosCriticos.length === 0 ? (
+              <div className="py-8 text-center text-slate-500 text-sm">
+                Todos los insumos se encuentran por encima de su stock mínimo de seguridad.
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-80 overflow-y-auto">
+                {insumosCriticos.map((insumo, idx) => (
+                  <div key={insumo.idInsumo || insumo.id || idx} className="p-3 bg-amber-50 border border-amber-200 rounded-lg flex justify-between items-center text-xs">
+                    <div>
+                      <div className="font-bold text-slate-800">{insumo.nombreInsumo || insumo.nombre}</div>
+                      <div className="text-slate-500">Unidad: {insumo.unidadMedida}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="font-black text-rose-600">Stock: {insumo.stockActual} {insumo.unidadMedida}</div>
+                      <div className="text-slate-400 text-[10px]">Mínimo: {insumo.stockMinimo} {insumo.unidadMedida}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => setShowAlertasModal(false)}
+                className="px-4 py-2 bg-slate-800 text-white rounded-md text-xs font-bold"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Agregar Nueva Mesa */}
+      {showAddMesaModal && (
+        <div className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-black text-slate-900 text-base">Agregar Nueva Mesa</h3>
+              <button onClick={() => setShowAddMesaModal(false)} className="text-slate-400 hover:text-slate-600">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <form onSubmit={handleAgregarMesaSubmit} className="space-y-4">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Nombre o Número</label>
+                <input
+                  type="text"
+                  required
+                  value={nuevaMesaNombre}
+                  onChange={(e) => setNuevaMesaNombre(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-medium focus:outline-none focus:border-slate-800"
+                  placeholder="Mesa 23"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">Capacidad (Comensales)</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="20"
+                  required
+                  value={nuevaMesaCapacidad}
+                  onChange={(e) => setNuevaMesaCapacidad(parseInt(e.target.value) || 4)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-md text-sm font-medium focus:outline-none focus:border-slate-800"
+                />
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddMesaModal(false)}
+                  className="flex-1 py-2 bg-slate-100 text-slate-700 rounded-md text-xs font-bold cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold cursor-pointer"
+                >
+                  Crear Mesa
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

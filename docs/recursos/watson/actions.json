@@ -1,0 +1,94 @@
+{
+  "assistant_skill": {
+    "name": "Asistente Virtual - El Puerto Cevichero",
+    "description": "Skill de asistencia operativa para personal de salón y caja de El Puerto Cevichero (EFSRT III)",
+    "language": "es",
+    "actions": [
+      {
+        "action": "consultar_stock",
+        "description": "Consulta de existencias de insumos y materia prima",
+        "user_says": [
+          "¿Queda pescado corvina en el almacén?",
+          "Consultar stock disponible de conchas negras",
+          "¿Cuánto limón nos queda para el turno?",
+          "Ver si hay insumos críticos en cocina",
+          "¿Se puede preparar arroz con mariscos o falta insumo?",
+          "Dime la cantidad de calamar restante",
+          "¿Hay insumos por debajo del stock mínimo?",
+          "Consultar inventario de cebolla roja",
+          "¿Qué insumos tienen alerta de reposición?",
+          "Verificar existencias de ají limo"
+        ],
+        "response": "Puedes revisar las existencias en tiempo real desde la pestaña 'Insumos & Materia Prima' en el menú de Inventario. Si algún insumo cae por debajo del stock mínimo de seguridad, aparecerá una alerta amarilla/roja en el banner superior del Punto de Venta."
+      },
+      {
+        "action": "estado_mesa",
+        "description": "Consulta de disponibilidad de mesas en salón",
+        "user_says": [
+          "¿Qué mesas están libres en este momento?",
+          "¿La mesa 5 está ocupada o libre?",
+          "Consultar si la mesa 12 ya pidió la cuenta",
+          "¿Cuántas mesas tenemos disponibles en el salón?",
+          "¿Quién está atendiendo la mesa 8?",
+          "Ver mesas en estado cobranza",
+          "¿Hay mesas disponibles para 4 personas?",
+          "Estado actual de la mesa 14",
+          "¿Cuántos comensales hay atendidos ahora?",
+          "Muestra el estado de todas las mesas"
+        ],
+        "response": "El salón cuenta con 22 mesas habilitadas para 4 comensales cada una (88 personas en total). En la pantalla principal puedes filtrar por: LIBRE (verde), OCUPADA (rojo) o EN_COBRANZA (amarillo)."
+      },
+      {
+        "action": "procedimiento_anulacion",
+        "description": "Instrucciones de política y permisos para anular comprobantes",
+        "user_says": [
+          "¿Cómo puedo anular un comprobante emitido?",
+          "Un cliente quiere cancelar su boleta, ¿qué hago?",
+          "¿El mozo puede anular una orden cobrada?",
+          "Pasos para anular una factura por error de RUC",
+          "¿Quién autoriza la anulación de una venta?",
+          "¿Qué pasa con los insumos al anular un plato?",
+          "Necesito anular el ticket de la mesa 3",
+          "¿Dónde está el botón de anular en el historial?",
+          "Política para devolución de dinero y anulación",
+          "No puedo anular la orden con mi usuario mozo"
+        ],
+        "response": "Por políticas de seguridad y control interno, SOLO los usuarios con rol ADMINISTRADOR pueden anular comprobantes emitidos. La anulación debe realizarse desde el módulo 'Historial / Ventas'. Al confirmarse, el sistema reincorpora automáticamente los insumos consumidos por receta al inventario."
+      },
+      {
+        "action": "metodos_pago",
+        "description": "Métodos de pago habilitados y vuelto",
+        "user_says": [
+          "¿Qué métodos de pago acepta el restaurante?",
+          "¿Podemos cobrar con Yape o Plin en caja?",
+          "¿Se cobra comisión por pagar con tarjeta de crédito?",
+          "¿Cómo se registra el vuelto de un pago en efectivo?",
+          "El cliente pagará una parte en efectivo y otra en tarjeta",
+          "¿Aceptan tarjetas Visa y Mastercard?",
+          "¿Se puede pagar con transferencia bancaria directa?",
+          "Pasos para emitir boleta electrónica con DNI",
+          "¿Cuál es el monto mínimo para cobrar con tarjeta?",
+          "Dónde se visualiza el vuelto a entregar al cliente"
+        ],
+        "response": "Aceptamos EFECTIVO (con cálculo automático de vuelto en pantalla), billeteras digitales YAPE y PLIN (cero comisión), y TARJETAS de débito o crédito mediante terminal POS. Todo cobro genera Boleta (DNI) o Factura (RUC) con formato UBL 2.1."
+      },
+      {
+        "action": "horario_pico",
+        "description": "Información sobre franjas de alta afluencia",
+        "user_says": [
+          "¿A qué hora se llena más la cevichería?",
+          "¿Cuál es el horario pico de atención los domingos?",
+          "Horas con mayor cantidad de pedidos en cocina",
+          "¿A qué hora conviene tener listos los insumos base?",
+          "Tiempo promedio de rotación de mesas al mediodía",
+          "¿Los viernes hay hora punta entre 1 y 3 de la tarde?",
+          "Recomendaciones para agilizar la cocina en hora punta",
+          "¿Cuántos mozos se necesitan para el turno del almuerzo?",
+          "Reporte de ventas por franja horaria",
+          "¿Cuál es el día de mayor recaudación de la semana?"
+        ],
+        "response": "El horario pico habitual de la cevichería se concentra entre las 12:30 PM y las 3:30 PM, con picos máximos los viernes, sábados y domingos. Se recomienda tener el mise en place de pescado, cebolla y mariscos listo antes de las 12:00 PM."
+      }
+    ]
+  }
+}

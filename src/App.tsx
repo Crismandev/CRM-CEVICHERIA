@@ -3,25 +3,28 @@ import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { CartProvider } from './hooks/useCart';
 import { ToastProvider, useToast } from './hooks/useToast';
 import { AuthProvider, useAuth } from './hooks/useAuth';
+import { ConfirmProvider } from './hooks/useConfirm';
 import { MainLayout } from './layouts/MainLayout';
 import { POSPage } from './pages/POSPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { LoginPage } from './pages/LoginPage';
 import { UsersPage } from './pages/UsersPage';
+import { KitchenPage } from './pages/KitchenPage';
+import { WatsonAssistantChat } from './components/common/WatsonAssistantChat';
 
-// Componente para denegar el acceso a meseros en la ruta de inventario
+// Guard para rutas exclusivas de Administrador
 const AdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { role, loading } = useAuth();
+  const { isAdmin, loading } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!loading && role !== 'admin') {
+    if (!loading && !isAdmin) {
       showToast('Acceso denegado. Se requieren permisos de Administrador.', 'error');
       navigate('/', { replace: true });
     }
-  }, [role, loading, navigate, showToast]);
+  }, [isAdmin, loading, navigate, showToast]);
 
   if (loading) {
     return (
@@ -31,10 +34,10 @@ const AdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   }
 
-  return role === 'admin' ? <>{children}</> : null;
+  return isAdmin ? <>{children}</> : null;
 };
 
-// Componente de enrutamiento principal que interactúa con el estado de autenticación
+// Componente principal de enrutamiento
 const AppContent = () => {
   const { user, loading } = useAuth();
 
@@ -46,21 +49,17 @@ const AppContent = () => {
     );
   }
 
-  // Si no está autenticado, mostramos la pantalla de Login directamente
   if (!user) {
     return <LoginPage />;
   }
 
-  // Si está autenticado, mostramos el Layout del POS principal con sus rutas protegidas
   return (
     <MainLayout>
       <Routes>
         <Route path="/" element={<POSPage />} />
+        <Route path="/cocina" element={<KitchenPage />} />
         <Route path="/ordenes" element={<OrdersPage />} />
-        <Route 
-          path="/inventario" 
-          element={<InventoryPage />} 
-        />
+        <Route path="/inventario" element={<InventoryPage />} />
         <Route 
           path="/usuarios" 
           element={
@@ -71,11 +70,10 @@ const AppContent = () => {
         />
         <Route path="*" element={<POSPage />} />
       </Routes>
+      <WatsonAssistantChat />
     </MainLayout>
   );
 };
-
-import { ConfirmProvider } from './hooks/useConfirm';
 
 function App() {
   return (

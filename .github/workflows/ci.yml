@@ -1,0 +1,123 @@
+name: CI/CD Pipeline - El Puerto Cevichero POS
+
+on:
+  push:
+    branches: [ "main", "develop", "release/*" ]
+  pull_request:
+    branches: [ "main", "develop" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-ci:
+    name: Backend CI (Java 21 + Spring Boot + SQL Server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MSSQL_SA_PASSWORD: "CiSql_Local_2026!"
+      DB_PASSWORD: "CiSql_Local_2026!"
+      JWT_SECRET: "ci-jwt-secret-solo-para-el-pipeline-0123456789abcdef"
+
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Cache de dependencias de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('backend/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Iniciar Contenedor Microsoft SQL Server 2022
+        run: |
+          docker compose up -d sqlserver
+          echo "Esperando a que SQL Server esté saludable..."
+          for i in {1..30}; do
+            STATUS=$(docker inspect --format='{{json .State.Health.Status}}' cevicheria_sqlserver || echo "starting")
+            if [ "$STATUS" == "\"healthy\"" ]; then
+              echo "SQL Server está saludable."
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Compilar y Ejecutar Pruebas (Unitarias e Integración con JaCoCo)
+        working-directory: backend
+        env:
+          DB_URL: "jdbc:sqlserver://localhost:14335;databaseName=cevicheria;encrypt=false;trustServerCertificate=true"
+          DB_USER: "sa"
+        run: |
+          mvn clean verify --batch-mode
+
+      - name: Publicar Reportes de Pruebas Surefire
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-test-reports
+          path: backend/target/surefire-reports/
+
+      - name: Publicar Reporte de Cobertura JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: backend/target/site/jacoco/
+
+  frontend-ci:
+    name: Frontend CI (React 19 + TypeScript + Vite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Instalar Dependencias
+        run: npm ci
+
+      - name: Ejecutar Linter (ESLint)
+        run: npm run lint
+
+      - name: Compilar SPA Frontend para Producción
+        run: npm run build
+
+      - name: Publicar Artefacto de Distribución Web
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+
+  docker-build:
+    name: Verificación de Construcción Docker
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - name: Checkout del Repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir Imagen Docker Backend
+        run: |
+          docker build -t cevicheria-backend:ci -f backend/Dockerfile backend/
+
+      - name: Construir Imagen Docker Frontend
+        run: |
+          docker build -t cevicheria-frontend:ci -f Dockerfile .

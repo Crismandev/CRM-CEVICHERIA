@@ -1,0 +1,103 @@
+<mxfile host="app.diagrams.net" modified="2026-10-11T22:50:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="CasosDeUsoElPuerto" name="Casos de Uso - POS El Puerto Cevichero">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        
+        <!-- Límites del Sistema -->
+        <mxCell id="sys_box" value="Sistema POS Web - El Puerto Cevichero" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#64748b;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="220" y="40" width="680" height="740" as="geometry"/>
+        </mxCell>
+
+        <!-- Actores -->
+        <mxCell id="act_mozo" value="Mozo" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="60" y="160" width="50" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="act_cajero" value="Cajero" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="60" y="420" width="50" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="act_admin" value="Administrador" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="960" y="320" width="50" height="90" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="act_cocina" value="Cocinero / KDS" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#e2e8f0;strokeColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="60" y="660" width="50" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Casos de Uso (Óvalos) -->
+        <mxCell id="uc_login" value="Iniciar Sesión (JWT)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="70" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_mesas" value="Gestionar Mesas del Salón&#xa;(22 Mesas / 88 Comensales)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="150" width="200" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_pedido" value="Tomar Comanda con&#xa;Notas Especiales" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="240" width="190" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_kds" value="Monitorear y Despachar&#xa;Comandas (KDS)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="670" width="190" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_turno" value="Aperturar / Cerrar Caja&#xa;y Realizar Arqueo" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="360" width="190" height="65" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_cobrar" value="Cobrar Pedido y&#xa;Calcular Vuelto" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="270" y="460" width="190" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_ubl" value="Generar Comprobante&#xa;y XML UBL 2.1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="540" y="460" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_descuento" value="Descontar Insumos&#xa;por Receta (Atómico)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="540" y="550" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_anular" value="Anular Comprobante&#xa;y Revertir Insumos" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#e11d48;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="660" y="320" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_usuarios" value="Gestionar Personal&#xa;y Roles (RBAC)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#e11d48;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="660" y="190" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="uc_insumos" value="Configurar Insumos&#xa;y Recetas de Cocina" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#e11d48;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="660" y="650" width="180" height="60" as="geometry"/>
+        </mxCell>
+
+        <!-- Conexiones Mozo -->
+        <mxCell id="e_m1" edge="1" source="act_mozo" target="uc_login" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_m2" edge="1" source="act_mozo" target="uc_mesas" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_m3" edge="1" source="act_mozo" target="uc_pedido" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Conexiones Cocina -->
+        <mxCell id="e_k1" edge="1" source="act_cocina" target="uc_kds" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Conexiones Cajero -->
+        <mxCell id="e_c1" edge="1" source="act_cajero" target="uc_login" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_c2" edge="1" source="act_cajero" target="uc_turno" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_c3" edge="1" source="act_cajero" target="uc_cobrar" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Relaciones Include -->
+        <mxCell id="inc_cobrar_ubl" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeStyle=none;html=1;endArrow=open;dashed=1;endSize=8;" edge="1" source="uc_cobrar" target="uc_ubl" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="inc_cobrar_desc" value="&amp;lt;&amp;lt;include&amp;gt;&amp;gt;" style="edgeStyle=none;html=1;endArrow=open;dashed=1;endSize=8;" edge="1" source="uc_cobrar" target="uc_descuento" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Conexiones Admin -->
+        <mxCell id="e_a1" edge="1" source="act_admin" target="uc_login" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a2" edge="1" source="act_admin" target="uc_usuarios" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a3" edge="1" source="act_admin" target="uc_anular" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a4" edge="1" source="act_admin" target="uc_insumos" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a5" edge="1" source="act_admin" target="uc_turno" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e_a6" edge="1" source="act_admin" target="uc_cobrar" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

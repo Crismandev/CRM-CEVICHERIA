@@ -43,7 +43,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({ productos, loading }) 
   const getVirtualStock = (producto: Producto) => {
     const cartItem = cart.find((item) => item.producto.id === producto.id);
     const cartQty = cartItem ? cartItem.cantidad : 0;
-    return producto.stock_disponible - cartQty;
+    return (producto.stock_disponible ?? 99) - cartQty;
   };
 
   if (loading) {

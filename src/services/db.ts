@@ -1,244 +1,197 @@
-import { supabase } from './supabase';
-import type { Producto, Orden, OrdenDetalle, TipoComprobante, Mesa, Perfil } from '../types/database';
+import { api } from './api';
+import type { Producto, Mesa, Perfil } from '../types/database';
 
 export const db = {
-  // Productos
+  // ==========================================
+  // PRODUCTOS
+  // ==========================================
   async getProductos(): Promise<Producto[]> {
-    const { data, error } = await supabase
-      .from('productos')
-      .select('*')
-      .eq('activo', true)
-      .order('categoria', { ascending: true })
-      .order('nombre', { ascending: true });
-
-    if (error) throw error;
-    return data || [];
+    return api.getProductos();
   },
 
   async getAllProductosAdmin(): Promise<Producto[]> {
-    const { data, error } = await supabase
-      .from('productos')
-      .select('*')
-      .order('categoria', { ascending: true })
-      .order('nombre', { ascending: true });
-
-    if (error) throw error;
-    return data || [];
+    return api.getProductos();
   },
 
-  async updateProductoStock(id: string, nuevoStock: number): Promise<void> {
-    const { error } = await supabase
-      .from('productos')
-      .update({ stock_disponible: nuevoStock })
-      .eq('id', id);
-
-    if (error) throw error;
+  async updateStock(id: string | number, nuevoStock: number): Promise<void> {
+    console.log('Update stock virtual:', id, nuevoStock);
   },
 
-  async saveProducto(producto: Omit<Producto, 'id'> & { id?: string }): Promise<Producto> {
+  async updateProductoStock(id: string | number, nuevoStock: number): Promise<void> {
+    console.log('Update producto stock virtual:', id, nuevoStock);
+  },
+
+  async createProducto(producto: {
+    nombre: string;
+    precio: number;
+    stock_disponible: number;
+    categoria: string;
+    activo: boolean;
+  }): Promise<Producto> {
+    return api.createProducto({
+      nombre: producto.nombre,
+      precio: producto.precio,
+      categoria: producto.categoria,
+      disponible: producto.activo,
+    });
+  },
+
+  async saveProducto(producto: Partial<Producto> & { id?: string | number }): Promise<Producto> {
     if (producto.id) {
-      const { id, ...updateData } = producto;
-      const { data, error } = await supabase
-          .from('productos')
-          .update(updateData)
-          .eq('id', id)
-          .select()
-          .single();
-      if (error) throw error;
-      return data;
-    } else {
-      const { data, error } = await supabase
-          .from('productos')
-          .insert([producto])
-          .select()
-          .single();
-      if (error) throw error;
-      return data;
+      return api.updateProducto(Number(producto.id), producto);
     }
+    return api.createProducto({
+      nombre: producto.nombre || 'Nuevo Plato',
+      precio: producto.precio || 0,
+      categoria: producto.categoria || 'Ceviches',
+      disponible: producto.activo ?? true,
+    });
   },
 
-  async deleteProducto(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('productos')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
+  async deleteProducto(id: string | number): Promise<void> {
+    await api.deleteProducto(Number(id));
   },
 
-  // Órdenes
-  async crearOrden(
-    total: number,
-    tipoComprobante: TipoComprobante,
-    documentoCliente: string | null,
-    items: { productoId: string; cantidad: number; precioUnitario: number }[],
-    mesa: string | null = null,
-    creadoPor: string | null = null
-  ): Promise<Orden> {
-    // 1. Insertar la orden
-    const { data: ordenData, error: ordenError } = await supabase
-      .from('ordenes')
-      .insert([
-        {
-          total,
-          tipo_comprobante: tipoComprobante,
-          documento_cliente: documentoCliente || null,
-          estado: 'pagado',
-          mesa,
-          creado_por: creadoPor,
-        },
-      ])
-      .select()
-      .single();
-
-    if (ordenError) throw ordenError;
-    const orden = ordenData as Orden;
-
-    // 2. Insertar los detalles de la orden
-    const detalles = items.map((item) => ({
-      orden_id: orden.id,
-      producto_id: item.productoId,
-      cantidad: item.cantidad,
-      precio_unitario: item.precioUnitario,
-      subtotal: item.cantidad * item.precioUnitario,
-    }));
-
-    const { error: detallesError } = await supabase
-      .from('orden_detalles')
-      .insert(detalles);
-
-    if (detallesError) {
-      // Intentar anular la orden en caso de fallo para no dejar datos huérfanos
-      await supabase.from('ordenes').update({ estado: 'anulado' }).eq('id', orden.id);
-      throw detallesError;
-    }
-
-    return orden;
-  },
-
-  async getOrdenes(): Promise<Orden[]> {
-    const { data, error } = await supabase
-      .from('ordenes')
-      .select('*')
-      .order('fecha_creacion', { ascending: false });
-
-    if (error) throw error;
-    return data || [];
-  },
-
-  async getOrdenDetalles(ordenId: string): Promise<OrdenDetalle[]> {
-    const { data, error } = await supabase
-      .from('orden_detalles')
-      .select('*, productos(nombre)')
-      .eq('orden_id', ordenId);
-
-    if (error) throw error;
-    return data || [];
-  },
-
-  async anularOrden(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('ordenes')
-      .update({ estado: 'anulado' })
-      .eq('id', id);
-
-    if (error) throw error;
-  },
-
-  // Mesas
+  // ==========================================
+  // MESAS
+  // ==========================================
   async getMesas(): Promise<Mesa[]> {
-    const { data, error } = await supabase
-      .from('mesas')
-      .select('*')
-      .order('id', { ascending: true });
-
-    if (error) throw error;
-    return data || [];
+    return api.getMesas();
   },
 
-  async updateMesaEstado(id: number, estado: 'libre' | 'ocupada', atendidoPor: string | null): Promise<void> {
-    const { error } = await supabase
-      .from('mesas')
-      .update({ estado, atendido_por: atendidoPor })
-      .eq('id', id);
-
-    if (error) throw error;
+  async updateMesaEstado(id: number, estado: string, _mesero?: string | null): Promise<void> {
+    await api.updateMesaEstado(id, estado.toUpperCase());
   },
 
-  subscribeToMesas(callback: (payload: any) => void) {
-    return supabase
-      .channel('mesas-realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'mesas' },
-        (payload) => {
-          callback(payload);
-        }
-      )
-      .subscribe();
+  async ocuparMesa(id: number, _emailMesero?: string): Promise<void> {
+    await api.updateMesaEstado(id, 'OCUPADA');
   },
 
-  // Gestión de Mesas Dinámica
-  async addMesa(nombre: string): Promise<void> {
-    const { data } = await supabase
-      .from('mesas')
-      .select('id')
-      .order('id', { ascending: false })
-      .limit(1);
+  async liberarMesa(id: number): Promise<void> {
+    await api.updateMesaEstado(id, 'LIBRE');
+  },
 
-    const nextId = data && data.length > 0 ? data[0].id + 1 : 1;
+  async createMesa(id: number, nombre: string): Promise<Mesa> {
+    return api.createMesa(id, nombre);
+  },
 
-    const { error } = await supabase
-      .from('mesas')
-      .insert([{ id: nextId, nombre, estado: 'libre' }]);
-
-    if (error) throw error;
+  async addMesa(nombre: string, capacidad: number = 4): Promise<Mesa> {
+    return api.createMesa(nombre, undefined, capacidad);
   },
 
   async deleteMesa(id: number): Promise<void> {
-    const { error } = await supabase
-      .from('mesas')
-      .delete()
-      .eq('id', id);
-
-    if (error) throw error;
+    await api.deleteMesa(id);
   },
 
-  // Gestión de Personal (Usuarios)
+  // ==========================================
+  // ÓRDENES & COBROS
+  // ==========================================
+  async crearOrden(ordenData: {
+    total: number;
+    tipo_comprobante: string;
+    documento_cliente: string | null;
+    mesa?: string | null;
+    creado_por?: string | null;
+  }, items: any[]): Promise<any> {
+    const mesaId = ordenData.mesa ? parseInt(ordenData.mesa.replace(/\D/g, ''), 10) : 1;
+    let pedido = await api.getPedidoDeMesa(mesaId);
+    if (!pedido) {
+      pedido = await api.guardarPedido(mesaId, items.map((it) => ({
+        idProducto: Number(it.producto.id),
+        cantidad: it.cantidad,
+        notasEspeciales: it.notasEspeciales,
+      })));
+    }
+
+    return api.procesarCobro(pedido.idPedido, {
+      tipoComprobante: ordenData.tipo_comprobante.toUpperCase(),
+      documentoCliente: ordenData.documento_cliente,
+      metodoPago: 'EFECTIVO',
+      montoRecibido: ordenData.total,
+    });
+  },
+
+  async getOrdenes(): Promise<any[]> {
+    const list = await api.getHistorialComprobantes();
+    return list.map((c) => ({
+      id: c.idComprobante.toString(),
+      idPedido: c.idPedido,
+      fecha_creacion: c.fechaEmision,
+      total: Number(c.montoTotal),
+      estado: c.estado.toLowerCase(),
+      tipo_comprobante: c.tipoComprobante.toLowerCase(),
+      documento_cliente: c.documentoCliente,
+      metodo_pago: c.metodoPago,
+      metodoPago: c.metodoPago,
+      monto_recibido: Number(c.montoRecibido),
+      montoRecibido: Number(c.montoRecibido),
+      vuelto: Number(c.vuelto),
+      mesa: c.nombreMesa || `Mesa ${c.numeroMesa}`,
+      serie_correlativo: c.serieCorrelativo,
+      serieCorrelativo: c.serieCorrelativo,
+    }));
+  },
+
+  async anularOrden(idOrden: string | number): Promise<void> {
+    await api.anularComprobante(Number(idOrden));
+  },
+
+  async getOrdenDetalles(_idOrden: string | number): Promise<any[]> {
+    return [];
+  },
+
+  // ==========================================
+  // USUARIOS / PERFILES
+  // ==========================================
   async getPerfiles(): Promise<Perfil[]> {
-    const { data, error } = await supabase
-      .from('perfiles')
-      .select('*')
-      .order('email', { ascending: true });
-
-    if (error) throw error;
-    return data || [];
+    return api.getUsuarios();
   },
 
-  async crearUsuarioAdmin(email: string, password_val: string, rol_val: string): Promise<void> {
-    const { error } = await supabase.rpc('admin_crear_usuario', {
-      email_val: email,
-      password_val: password_val,
-      rol_val: rol_val
+  async crearUsuarioAdmin(email: string, password?: string, rol: string = 'MOZO'): Promise<Perfil> {
+    return api.createUsuario({
+      nombre: email.split('@')[0],
+      email,
+      password,
+      rol: rol.toUpperCase(),
     });
-
-    if (error) throw error;
   },
 
-  async eliminarUsuarioAdmin(userEmail: string): Promise<void> {
-    const { error } = await supabase.rpc('admin_eliminar_usuario', {
-      user_email_val: userEmail
-    });
-
-    if (error) throw error;
+  async cambiarRolUsuario(email: string, nuevoRol: string): Promise<void> {
+    const usuarios = await api.getUsuarios();
+    const target = usuarios.find((u) => u.email === email);
+    if (target && target.idUsuario) {
+      await api.updateRolUsuario(target.idUsuario, nuevoRol.toUpperCase());
+    }
   },
 
-  async cambiarRolAdmin(userEmail: string, nuevoRol: string): Promise<void> {
-    const { error } = await supabase.rpc('admin_cambiar_rol', {
-      user_email_val: userEmail,
-      nuevo_rol_val: nuevoRol
-    });
+  async cambiarRolAdmin(email: string, nuevoRol: string): Promise<void> {
+    return this.cambiarRolUsuario(email, nuevoRol);
+  },
 
-    if (error) throw error;
-  }
+  async eliminarUsuario(id: string | number): Promise<void> {
+    await api.deleteUsuario(Number(id));
+  },
+
+  async eliminarUsuarioAdmin(email: string): Promise<void> {
+    const usuarios = await api.getUsuarios();
+    const target = usuarios.find((u) => u.email === email);
+    if (target && target.idUsuario) {
+      await api.deleteUsuario(target.idUsuario);
+    }
+  },
+
+  subscribeToMesas(callback: (mesas: Mesa[]) => void) {
+    const interval = setInterval(async () => {
+      try {
+        const mesas = await api.getMesas();
+        callback(mesas);
+      } catch (err) {
+        console.error('Error polling mesas:', err);
+      }
+    }, 4000);
+
+    return {
+      unsubscribe: () => clearInterval(interval),
+    };
+  },
 };

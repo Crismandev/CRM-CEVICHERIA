@@ -1,0 +1,63 @@
+<mxfile host="app.diagrams.net" modified="2026-10-11T22:50:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="ArquitecturaDockerElPuerto" name="Arquitectura de Despliegue Docker">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Host Machine -->
+        <mxCell id="host_box" value="Host Machine (Linux / Windows / macOS)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f8fafc;strokeColor=#475569;strokeWidth=2;verticalAlign=top;fontStyle=1;fontSize=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="40" width="960" height="660" as="geometry"/>
+        </mxCell>
+
+        <!-- Clientes Externos -->
+        <mxCell id="client_browser" value="Navegador Web (Cliente POS / KDS)&#xa;Chrome / Firefox / Edge&#xa;http://localhost:5173 o :80" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f1f5f9;strokeColor=#0284c7;rounded=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="100" width="240" height="70" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="client_dotnet" value="Herramienta .NET 8 (CLI)&#xa;tools/reportes-dotnet/&#xa;Exportador CSV" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f1f5f9;strokeColor=#9333ea;rounded=1;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="210" width="240" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Red Docker Bridge -->
+        <mxCell id="net_box" value="Docker Bridge Network: cevicheria_network" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;dashed=1;verticalAlign=top;fontStyle=1;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="420" y="80" width="560" height="580" as="geometry"/>
+        </mxCell>
+
+        <!-- Contenedor Frontend -->
+        <mxCell id="c_frontend" value="Contenedor: cevicheria_frontend&#xa;(Nginx 1.25 Alpine)&#xa;Puerto Host: 80 / 5173&#xa;Puerto Container: 80" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=2;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="130" width="230" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Contenedor Backend -->
+        <mxCell id="c_backend" value="Contenedor: cevicheria_backend&#xa;(Java 21 LTS - Spring Boot 3.3.4)&#xa;Puerto Host: 8080&#xa;Puerto Container: 8080&#xa;Usuario: appuser (no-root)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#f59e0b;strokeWidth=2;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="270" width="230" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Contenedor SQL Server -->
+        <mxCell id="c_sql" value="Contenedor: cevicheria_sqlserver&#xa;(Microsoft SQL Server 2022)&#xa;Puerto Host: 14335&#xa;Puerto Container: 1433&#xa;Estado: healthy (sqlcmd)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#dc2626;strokeWidth=2;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="440" width="230" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Contenedor Init DB -->
+        <mxCell id="c_init" value="Job: cevicheria_db_init&#xa;Ejecuta create-db.sql&#xa;(Idempotente)" style="shape=rect;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1;dashed=1;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="455" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Volumen Persistente -->
+        <mxCell id="vol_data" value="Volumen Docker:&#xa;sqlserver_data&#xa;(/var/opt/mssql)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#f8fafc;strokeColor=#dc2626;" vertex="1" parent="1">
+          <mxGeometry x="495" y="580" width="160" height="65" as="geometry"/>
+        </mxCell>
+
+        <!-- Conexiones -->
+        <mxCell id="flow_browser_fe" value="HTTP GET" edge="1" source="client_browser" target="c_frontend" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="flow_browser_be" value="REST JSON / JWT" edge="1" source="client_browser" target="c_backend" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="flow_dotnet_be" value="REST /api/reportes/ventas" edge="1" source="client_dotnet" target="c_backend" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="flow_be_sql" value="JDBC Port 1433&#xa;TDS Protocol" edge="1" source="c_backend" target="c_sql" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="flow_init_sql" value="sqlcmd" edge="1" source="c_init" target="c_sql" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="flow_sql_vol" edge="1" source="c_sql" target="vol_data" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

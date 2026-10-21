@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Compilación
+backend/target/
+tools/reportes-dotnet/bin/
+tools/reportes-dotnet/obj/
+ventas_reporte.csv
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -25,7 +31,9 @@ dist-ssr
 
 # Environment and agents local directories
 .env
-.env.*
+.env.local
+.env.*.local
+!.env.example
 .agents/
 .gemini/
 
@@ -34,3 +42,7 @@ cevicheria.code-workspace
 context.md
 master/
 .vercel
+Anexo 4.docx
+INFORME_*.docx
+generate_doc.py
+generate_final_doc.py

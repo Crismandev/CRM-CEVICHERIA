@@ -2,7 +2,7 @@ import React from 'react';
 import type { Orden } from '../../types/database';
 
 interface PrintReceiptProps {
-  printData: {
+  printData?: {
     orden: Orden;
     items: {
       nombre: string;
@@ -11,12 +11,23 @@ interface PrintReceiptProps {
       subtotal: number;
     }[];
   } | null;
+  orden?: Orden;
+  items?: {
+    nombre: string;
+    cantidad: number;
+    precioUnitario: number;
+    subtotal: number;
+  }[];
 }
 
-export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData }) => {
-  if (!printData) return null;
+export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: propOrden, items: propItems }) => {
+  const activeOrden = propOrden || printData?.orden;
+  const activeItems = propItems || printData?.items;
 
-  const { orden, items } = printData;
+  if (!activeOrden || !activeItems) return null;
+
+  const orden = activeOrden;
+  const items = activeItems;
   const fecha = new Date(orden.fecha_creacion).toLocaleString('es-PE', {
     timeZone: 'America/Lima',
   });

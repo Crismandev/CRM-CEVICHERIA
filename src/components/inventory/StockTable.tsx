@@ -211,7 +211,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                         />
                         {isDirty && (
                           <button
-                            onClick={() => handleQuickStockSave(p.id)}
+                            onClick={() => handleQuickStockSave(String(p.id))}
                             className="p-1 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
                             title="Guardar stock"
                           >
@@ -221,9 +221,9 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                       </div>
                     ) : (
                       <span className={`font-bold font-mono px-2 py-0.5 rounded text-3xs ${
-                        p.stock_disponible <= 5 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-700'
+                        (p.stock_disponible ?? 99) <= 5 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {p.stock_disponible} unds
+                        {p.stock_disponible ?? 0} unds
                       </span>
                     )}
                   </div>
@@ -316,7 +316,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                           />
                           {isDirty && (
                             <button
-                              onClick={() => handleQuickStockSave(p.id)}
+                              onClick={() => handleQuickStockSave(String(p.id))}
                               className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
                               title="Guardar stock"
                             >
@@ -326,9 +326,9 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                         </div>
                       ) : (
                         <span className={`font-bold font-mono px-2.5 py-1 rounded-md text-xs ${
-                          p.stock_disponible <= 5 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-700'
+                          (p.stock_disponible ?? 99) <= 5 ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {p.stock_disponible} unds
+                          {p.stock_disponible ?? 0} unds
                         </span>
                       )}
                     </td>
@@ -473,7 +473,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                   {formProduct.id && (
                     <button
                       type="button"
-                      onClick={() => handleDeleteProduct(formProduct.id!, formProduct.nombre || '')}
+                      onClick={() => handleDeleteProduct(String(formProduct.id!), formProduct.nombre || '')}
                       className="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-md text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
                       title="Eliminar plato"
                     >

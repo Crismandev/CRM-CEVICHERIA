@@ -1,0 +1,67 @@
+<mxfile host="app.diagrams.net" modified="2026-10-11T22:50:00.000Z" agent="Antigravity" version="21.0.0" type="device">
+  <diagram id="DiagramaClasesElPuerto" name="Diagrama de Clases - Dominio POS">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Usuario -->
+        <mxCell id="cls_usuario" value="&lt;b&gt;Usuario&lt;/b&gt;&#xa;+ idUsuario: Integer [PK]&#xa;+ nombre: String&#xa;+ email: String&#xa;+ clave: String&#xa;+ rol: RolUsuario&#xa;+ activo: Boolean" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="40" width="180" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- Mesa -->
+        <mxCell id="cls_mesa" value="&lt;b&gt;Mesa&lt;/b&gt;&#xa;+ idMesa: Integer [PK]&#xa;+ numero: Integer&#xa;+ nombre: String&#xa;+ capacidad: Integer = 4&#xa;+ estado: EstadoMesa&#xa;+ atendidoPor: Usuario" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="40" width="180" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- Pedido -->
+        <mxCell id="cls_pedido" value="&lt;b&gt;Pedido&lt;/b&gt;&#xa;+ idPedido: Integer [PK]&#xa;+ mesa: Mesa&#xa;+ usuario: Usuario&#xa;+ fechaHora: LocalDateTime&#xa;+ estado: EstadoPedido&#xa;+ total: BigDecimal" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="240" width="180" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- DetallePedido -->
+        <mxCell id="cls_detalle" value="&lt;b&gt;DetallePedido&lt;/b&gt;&#xa;+ idDetalle: Integer [PK]&#xa;+ pedido: Pedido&#xa;+ producto: Producto&#xa;+ cantidad: Integer&#xa;+ precioUnitario: BigDecimal&#xa;+ subtotal: BigDecimal&#xa;+ notasEspeciales: String&#xa;+ estadoCocina: EstadoCocina" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="320" y="440" width="190" height="160" as="geometry"/>
+        </mxCell>
+
+        <!-- Producto -->
+        <mxCell id="cls_producto" value="&lt;b&gt;Producto&lt;/b&gt;&#xa;+ idProducto: Integer [PK]&#xa;+ nombre: String&#xa;+ precio: BigDecimal&#xa;+ disponible: Boolean&#xa;+ categoria: String" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="440" width="180" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Receta -->
+        <mxCell id="cls_receta" value="&lt;b&gt;Receta&lt;/b&gt;&#xa;+ idReceta: Integer [PK]&#xa;+ producto: Producto&#xa;+ insumo: Insumo&#xa;+ cantidadRequerida: BigDecimal" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="240" width="190" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Insumo -->
+        <mxCell id="cls_insumo" value="&lt;b&gt;Insumo&lt;/b&gt;&#xa;+ idInsumo: Integer [PK]&#xa;+ nombreInsumo: String&#xa;+ stockActual: BigDecimal&#xa;+ stockMinimo: BigDecimal&#xa;+ unidadMedida: String&#xa;+ costoUnitario: BigDecimal" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="600" y="40" width="190" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- ComprobantePago -->
+        <mxCell id="cls_comprobante" value="&lt;b&gt;ComprobantePago&lt;/b&gt;&#xa;+ idComprobante: Integer [PK]&#xa;+ pedido: Pedido&#xa;+ turno: TurnoCaja&#xa;+ tipoComprobante: TipoDoc&#xa;+ serieCorrelativo: String [UQ]&#xa;+ montoTotal: BigDecimal&#xa;+ igv: BigDecimal&#xa;+ metodoPago: MetodoPago&#xa;+ montoRecibido: BigDecimal&#xa;+ vuelto: BigDecimal&#xa;+ xmlUbl: String&#xa;+ estado: EstadoComprobante" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#ecfdf5;strokeColor=#059669;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="440" width="200" height="230" as="geometry"/>
+        </mxCell>
+
+        <!-- TurnoCaja -->
+        <mxCell id="cls_turno" value="&lt;b&gt;TurnoCaja&lt;/b&gt;&#xa;+ idTurno: Integer [PK]&#xa;+ usuario: Usuario&#xa;+ fechaApertura: LocalDateTime&#xa;+ montoApertura: BigDecimal&#xa;+ fechaCierre: LocalDateTime&#xa;+ montoEsperado: BigDecimal&#xa;+ montoContado: BigDecimal&#xa;+ diferencia: BigDecimal&#xa;+ estado: EstadoTurno" style="shape=swimlane;fontStyle=0;childLayout=stackLayout;horizontal=1;startSize=26;fillColor=#f1f5f9;strokeColor=#475569;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="240" width="190" height="170" as="geometry"/>
+        </mxCell>
+
+        <!-- Relaciones -->
+        <mxCell id="rel_usuario_mesa" value="atiende 0..*" edge="1" source="cls_usuario" target="cls_mesa" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_mesa_pedido" value="tiene 0..*" edge="1" source="cls_mesa" target="cls_pedido" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_pedido_detalle" value="contiene 1..*" edge="1" source="cls_pedido" target="cls_detalle" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_detalle_prod" value="referencia 1" edge="1" source="cls_detalle" target="cls_producto" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_prod_receta" value="tiene 0..*" edge="1" source="cls_producto" target="cls_receta" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_receta_insumo" value="requiere 1" edge="1" source="cls_receta" target="cls_insumo" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_pedido_comp" value="liquida con 1" edge="1" source="cls_pedido" target="cls_comprobante" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_turno_comp" value="agrupa 0..*" edge="1" source="cls_turno" target="cls_comprobante" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="rel_usuario_turno" value="apertura 0..*" edge="1" source="cls_usuario" target="cls_turno" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,83 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cevicheria_sqlserver
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en el archivo .env}"
+      MSSQL_PID: "developer"
+    ports:
+      - "${MSSQL_PORT:-14335}:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - cevicheria_network
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cevicheria_db_init
+    restart: "no"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./docker/create-db.sql:/docker/create-db.sql:ro
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en el archivo .env}"
+    entrypoint: >
+      bash -c "
+      /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -i /docker/create-db.sql || /opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P \"$$MSSQL_SA_PASSWORD\" -i /docker/create-db.sql
+      "
+    networks:
+      - cevicheria_network
+
+  backend:
+    profiles: ["app", "full"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cevicheria_backend
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=cevicheria;encrypt=false;trustServerCertificate=true"
+      DB_USER: "sa"
+      DB_PASSWORD: "${MSSQL_SA_PASSWORD:?Defina MSSQL_SA_PASSWORD en el archivo .env}"
+      JWT_SECRET: "${JWT_SECRET:?Defina JWT_SECRET en el archivo .env}"
+      JWT_EXPIRATION_MIN: "480"
+      CORS_ORIGINS: "http://localhost:5173,http://localhost:3000,http://localhost:80"
+    networks:
+      - cevicheria_network
+
+  frontend:
+    profiles: ["app", "full"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cevicheria_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    networks:
+      - cevicheria_network
+
+volumes:
+  sqlserver_data:
+    driver: local
+
+networks:
+  cevicheria_network:
+    driver: bridge
