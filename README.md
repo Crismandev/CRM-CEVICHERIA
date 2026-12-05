@@ -1,7 +1,56 @@
-# Sistema POS Web - Cevichería "El Puerto Cevichero"
-## Proyecto de Experiencias Formativas en Situaciones Reales de Trabajo (EFSRT III) — Instituto CIBERTEC
+![Pixelia Web](docs/capturas/banner-pixelia.png)
 
-Sistema integral de Punto de Venta (POS) web diseñado para la cevichería tradicional **"El Puerto Cevichero"**, con arquitectura empresarial desacoplada en 3 capas:
+# POS El Puerto — Sistema de Punto de Venta e Inventario para Restaurantes
+
+> Proyecto de **Pixelia Web** · Soluciones de Sistemas de Gestión y Software a Medida para Restaurantes ([pixeliaweb.netlify.app](https://pixeliaweb.netlify.app/#demos))
+
+**Problema:** Los restaurantes y cevicherías pierden ventas y control operativo cuando gestionan mesas, comandas en papel, stock de platos y comprobantes manualmente, provocando demoras en cocina, errores de cobro y descuadres de caja.
+
+**Solución:** Sistema integral de Punto de Venta (POS) web con control de acceso por roles (Administrador, Cajero y Mesero), gestión visual de mesas y barra en tiempo real, toma de pedidos con cálculo automático de IGV (18 %), emisión e impresión de tickets/boletas/facturas (UBL 2.1 SUNAT), monitor de cocina (KDS) y descuento atómico de stock por receta.
+
+**Tecnologías:** React 19, TypeScript, Tailwind CSS v4 (Vite), Java 21 + Spring Boot 3.3.4 (JWT, RBAC, WebSocket STOMP), Microsoft SQL Server 2022 + Flyway (Docker), herramienta de reportes en .NET 8 C#.
+
+**Resultado / Valor:** Digitaliza el 100 % de la operación del salón, cocina, inventario y caja con historial auditable de comprobantes y control inmediato de alertas de stock.
+
+**Despliegue:**
+- **URL en vivo:** [cevicheria-pos.vercel.app](https://cevicheria-pos.vercel.app) · Acceso demo guiada en [pixeliaweb.netlify.app/#demos](https://pixeliaweb.netlify.app/#demos)
+- **Despliegue local rápido:** `docker compose up -d` (ver guía técnica más abajo)
+
+**¿Quieres este sistema para tu restaurante o negocio?** Pide tu demo o cotización en [pixeliaweb.netlify.app](https://pixeliaweb.netlify.app) · [crisman.dev@gmail.com](mailto:crisman.dev@gmail.com)
+
+---
+
+## Capturas del Sistema
+
+### Salón, barra y vista por roles
+| Salón y mesas disponibles | Mesas ocupadas — Vista Administrador |
+|---|---|
+| ![Salón y mesas libres](docs/capturas/01-salon-mesas.png) | ![Mesas ocupadas vista administrador](docs/capturas/02-mesas-admin.png) |
+
+| Mesas ocupadas — Vista Mesero | Toma de pedido y cobro (Ticket / Boleta / Factura) |
+|---|---|
+| ![Mesas ocupadas vista mesero](docs/capturas/03-mesas-mesero.png) | ![Toma de pedido y cobro](docs/capturas/04-toma-pedido.png) |
+
+### Comprobantes, inventario y gestión de personal
+| Impresión de tickets / boleta / factura | Administración de menú e inventario |
+|---|---|
+| ![Impresión de tickets](docs/capturas/05-impresion-ticket.png) | ![Inventario de platos y bebidas](docs/capturas/06-inventario-platos.png) |
+
+| Historial de comprobantes y ventas | Gestión del personal y roles |
+|---|---|
+| ![Historial de ventas y comprobantes](docs/capturas/07-historial-ventas.png) | ![Gestión de personal](docs/capturas/08-gestion-personal.png) |
+
+<details>
+<summary>Ver modal de registro de colaboradores</summary>
+
+![Registrar colaborador](docs/capturas/09-registrar-colaborador.png)
+
+</details>
+
+---
+
+## Arquitectura en 3 Capas
+
 1. **Frontend SPA:** React 19 + TypeScript + Tailwind v4 (Vite) con Monitor de Cocina (KDS) y soporte para Watson Assistant.
 2. **Backend REST API:** Java 21 (LTS) + Spring Boot 3.3.4 con seguridad JWT, RBAC, WebSocket STOMP y generador de facturación electrónica UBL 2.1 SUNAT.
 3. **Persistencia Empresarial:** Microsoft SQL Server 2022 en Docker, versionado mediante Flyway migrations con transacciones ACID para descuento atómico de insumos por receta.
@@ -140,5 +189,5 @@ dotnet run --project tools/reportes-dotnet/ReportesDotnet.csproj ventas_marzo.cs
 
 ---
 
-## 📜 Licencia y Autoría
-Proyecto desarrollado para la unidad didáctica **EFSRT III** de la carrera de Computación e Informática del Instituto de Educación Superior Tecnológico Privado CIBERTEC. Prohibida su reproducción comercial sin autorización.
+## 📜 Licencia y Contacto
+Desarrollado por **Cristhian Mantilla · Pixelia Web** ([pixeliaweb.netlify.app](https://pixeliaweb.netlify.app) · [crisman.dev@gmail.com](mailto:crisman.dev@gmail.com)). Uso comercial y licenciamiento a medida bajo consulta.
