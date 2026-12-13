@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
+import { DemoBadge, RoleSwitcher } from '../components/demo/DemoChrome';
 import { 
   ChefHat, ShoppingBag, Package, LogOut, Anchor, 
   History, ShieldAlert, Users, Menu, X, Shield, Wallet
@@ -13,30 +14,32 @@ interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { showToast } = useToast();
-  const { user, role, isAdmin, isCajero, logout } = useAuth();
+  const { user, role, isAdmin, isCajero, isCocina, logout, demoMode } = useAuth();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const handleLogoutClick = async () => {
     try {
       await logout();
-      showToast('Sesión cerrada correctamente.', 'info');
+      showToast(demoMode ? 'Elige otro rol para seguir explorando.' : 'Sesión cerrada correctamente.', 'info');
     } catch (err) {
       showToast('Error al cerrar sesión.', 'error');
     }
   };
 
-  const navigation = [
-    { name: 'Punto de Venta', href: '/', icon: ShoppingBag },
-    { name: 'Monitor de Cocina', href: '/cocina', icon: ChefHat },
-    { name: 'Historial / Ventas', href: '/ordenes', icon: History },
-    ...(isAdmin || isCajero
-      ? [{ name: isAdmin ? 'Inventario / Platos' : 'Consulta de Stock', href: '/inventario', icon: Package }]
-      : []),
-    ...(isAdmin
-      ? [{ name: 'Gestión de Personal', href: '/usuarios', icon: Users }]
-      : []),
-  ];
+  const navigation = isCocina
+    ? [{ name: 'Monitor de Cocina', href: '/cocina', icon: ChefHat }]
+    : [
+        { name: 'Punto de Venta', href: '/', icon: ShoppingBag },
+        { name: 'Monitor de Cocina', href: '/cocina', icon: ChefHat },
+        { name: 'Historial / Ventas', href: '/ordenes', icon: History },
+        ...(isAdmin || isCajero
+          ? [{ name: isAdmin ? 'Inventario / Platos' : 'Consulta de Stock', href: '/inventario', icon: Package }]
+          : []),
+        ...(isAdmin
+          ? [{ name: 'Gestión de Personal', href: '/usuarios', icon: Users }]
+          : []),
+      ];
 
   return (
     <div className="flex h-screen bg-slate-50 text-slate-900 font-sans antialiased overflow-hidden">
@@ -64,6 +67,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             <div>
               <h1 className="font-extrabold text-sm uppercase tracking-wider leading-none text-white">El Puerto</h1>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 block">POS & Inventario</span>
+              {demoMode && <DemoBadge className="mt-2" />}
             </div>
           </div>
           <button
@@ -76,7 +80,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </div>
 
         {/* Enlaces de Navegación */}
-        <nav className="flex-1 p-4 space-y-1.5">
+        <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto min-h-0">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href;
             const Icon = item.icon;
@@ -98,6 +102,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           })}
         </nav>
 
+        {demoMode && (
+          <div className="hidden lg:block px-4 pb-3">
+            <RoleSwitcher onDone={() => setIsSidebarOpen(false)} />
+          </div>
+        )}
+
         {/* Footer con Perfil y Rol */}
         <div className="p-4 border-t border-slate-800 text-xs text-slate-500 flex flex-col gap-2 bg-slate-950/20">
           <div className="flex items-center justify-between">
@@ -106,6 +116,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
                 <ShieldAlert className="h-4.5 w-4.5 text-amber-500 flex-shrink-0" />
               ) : isCajero ? (
                 <Wallet className="h-4.5 w-4.5 text-blue-400 flex-shrink-0" />
+              ) : isCocina ? (
+                <ChefHat className="h-4.5 w-4.5 text-orange-400 flex-shrink-0" />
               ) : (
                 <Shield className="h-4.5 w-4.5 text-emerald-400 flex-shrink-0" />
               )}
@@ -121,7 +133,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             <button
               onClick={handleLogoutClick}
               className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Cerrar sesión"
+              title={demoMode ? 'Volver a elegir rol' : 'Cerrar sesión'}
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -131,20 +143,25 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 
       {/* Contenido Principal con Barra Superior Móvil */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="lg:hidden bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
-              title="Abrir menú"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <span className="font-black text-sm uppercase tracking-wider">El Puerto POS</span>
+        <header className="lg:hidden bg-slate-900 text-white px-4 py-3 flex flex-col gap-2 border-b border-slate-800 flex-shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => setIsSidebarOpen(true)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                title="Abrir menú"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <span className="font-black text-sm uppercase tracking-wider truncate">El Puerto POS</span>
+            </div>
+            {demoMode ? <DemoBadge /> : (
+              <span className="text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded uppercase">
+                {role?.toUpperCase()}
+              </span>
+            )}
           </div>
-          <span className="text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded uppercase">
-            {role?.toUpperCase()}
-          </span>
+          {demoMode && <RoleSwitcher tone="dark" />}
         </header>
 
         <main className="flex-1 overflow-hidden relative">

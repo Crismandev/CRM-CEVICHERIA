@@ -1,4 +1,5 @@
 import { api } from './api';
+import { isDemoMode } from '../demo/mode';
 import type { Producto, Mesa, Perfil } from '../types/database';
 
 export const db = {
@@ -18,6 +19,10 @@ export const db = {
   },
 
   async updateProductoStock(id: string | number, nuevoStock: number): Promise<void> {
+    if (isDemoMode()) {
+      await api.updateProducto(Number(id), { stock_disponible: nuevoStock });
+      return;
+    }
     console.log('Update producto stock virtual:', id, nuevoStock);
   },
 
@@ -136,8 +141,8 @@ export const db = {
     await api.anularComprobante(Number(idOrden));
   },
 
-  async getOrdenDetalles(_idOrden: string | number): Promise<any[]> {
-    return [];
+  async getOrdenDetalles(idOrden: string | number): Promise<any[]> {
+    return api.getOrdenDetalles(idOrden);
   },
 
   // ==========================================

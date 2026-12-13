@@ -22,7 +22,9 @@ export const TicketSidebar: React.FC<TicketSidebarProps> = ({
   onCloseMobile 
 }) => {
   const { showToast } = useToast();
-  const { user } = useAuth();
+  const { user, isAdmin, isCajero, isMozo } = useAuth();
+  const canCharge = isAdmin || isCajero;
+  const canSendKitchen = isAdmin || isCajero || isMozo;
   const { cart, decrementQuantity, addToCart, updateItemNote, total, clearCart, activeTable } = useCart();
   const [tipoComprobante, setTipoComprobante] = useState<TipoComprobante>('ticket');
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('EFECTIVO');
@@ -266,6 +268,8 @@ export const TicketSidebar: React.FC<TicketSidebarProps> = ({
           </span>
         </div>
 
+        {canCharge && (
+        <>
         {/* Métodos de Pago (B2) */}
         <div className="space-y-1">
           <span className="text-3xs font-extrabold text-slate-400 uppercase tracking-wider block">Método de Pago</span>
@@ -347,6 +351,14 @@ export const TicketSidebar: React.FC<TicketSidebarProps> = ({
             />
           </div>
         )}
+        </>
+        )}
+
+        {!canCharge && (
+          <p className="text-[11px] text-center font-semibold text-slate-500 bg-white border border-slate-200 rounded-lg px-2 py-2">
+            El cobro lo registra caja. Desde este rol solo envías la comanda a cocina.
+          </p>
+        )}
 
         {/* Totales Físicos */}
         <div className="space-y-0.5 border-t border-slate-200 pt-2 font-mono text-2xs">
@@ -365,34 +377,38 @@ export const TicketSidebar: React.FC<TicketSidebarProps> = ({
         </div>
 
         {/* Botones de Acción: Enviar Cocina & Cobrar */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            disabled={cart.length === 0 || isProcessing}
-            onClick={handleEnviarCocina}
-            className="py-2 px-2 rounded font-bold text-2xs text-sky-700 bg-sky-100 hover:bg-sky-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-            title="Enviar pedido directamente a pantalla de Cocina"
-          >
-            <Send className="h-3.5 w-3.5" />
-            A Cocina
-          </button>
+        <div className={`grid gap-2 pt-1 ${canCharge && canSendKitchen ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {canSendKitchen && (
+            <button
+              type="button"
+              disabled={cart.length === 0 || isProcessing}
+              onClick={handleEnviarCocina}
+              className="py-2 px-2 rounded font-bold text-2xs text-sky-700 bg-sky-100 hover:bg-sky-200 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              title="Enviar pedido directamente a pantalla de Cocina"
+            >
+              <Send className="h-3.5 w-3.5" />
+              A Cocina
+            </button>
+          )}
 
-          <button
-            type="button"
-            disabled={!!error || isProcessing}
-            onClick={handleCobrar}
-            className={`py-2 px-2 rounded font-bold text-xs text-white flex items-center justify-center gap-1.5 cursor-pointer select-none ${
-              error
-                ? 'bg-slate-300 cursor-not-allowed text-slate-500'
-                : 'bg-emerald-600 hover:bg-emerald-700'
-            }`}
-          >
-            <CreditCard className="h-3.5 w-3.5" />
-            {isProcessing ? 'Procesando...' : `Cobrar S/ ${total.toFixed(2)}`}
-          </button>
+          {canCharge && (
+            <button
+              type="button"
+              disabled={!!error || isProcessing}
+              onClick={handleCobrar}
+              className={`py-2 px-2 rounded font-bold text-xs text-white flex items-center justify-center gap-1.5 cursor-pointer select-none ${
+                error
+                  ? 'bg-slate-300 cursor-not-allowed text-slate-500'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
+              }`}
+            >
+              <CreditCard className="h-3.5 w-3.5" />
+              {isProcessing ? 'Procesando...' : `Cobrar S/ ${total.toFixed(2)}`}
+            </button>
+          )}
         </div>
         
-        {error && cart.length > 0 && (
+        {canCharge && error && cart.length > 0 && (
           <p className="text-3xs text-red-500 text-center font-bold uppercase tracking-wider">{error}</p>
         )}
       </div>

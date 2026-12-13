@@ -6,6 +6,7 @@ import { useToast } from '../hooks/useToast';
 import { useConfirm } from '../hooks/useConfirm';
 import type { Perfil } from '../types/database';
 import { UserPlus, X, CheckCircle, XCircle, ShieldAlert } from 'lucide-react';
+import { isDemoMode } from '../demo/mode';
 
 export const UsersPage: React.FC = () => {
   const { user: currentUser } = useAuth();
@@ -194,6 +195,7 @@ export const UsersPage: React.FC = () => {
                           <option value="ADMINISTRADOR">ADMINISTRADOR</option>
                           <option value="CAJERO">CAJERO</option>
                           <option value="MOZO">MOZO</option>
+                          {isDemoMode() && <option value="COCINA">COCINA</option>}
                         </select>
                       )}
                     </td>
@@ -280,6 +282,7 @@ export const UsersPage: React.FC = () => {
                   <option value="MOZO">MOZO (Toma de pedidos y visualización de mesas)</option>
                   <option value="CAJERO">CAJERO (Cobros, arqueos de caja y emisión UBL)</option>
                   <option value="ADMINISTRADOR">ADMINISTRADOR (Acceso total, usuarios, inventario)</option>
+                  {isDemoMode() && <option value="COCINA">COCINA (Monitor de comandas)</option>}
                 </select>
               </div>
               <div className="flex gap-2 pt-3">

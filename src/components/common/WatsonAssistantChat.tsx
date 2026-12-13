@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { isDemoMode } from '../../demo/mode';
 
 declare global {
   interface Window {
@@ -14,6 +15,8 @@ declare global {
 
 export const WatsonAssistantChat: React.FC = () => {
   useEffect(() => {
+    if (isDemoMode()) return;
+
     const integrationID = import.meta.env.VITE_WATSON_INTEGRATION_ID;
     const region = import.meta.env.VITE_WATSON_REGION || 'us-south';
     const serviceInstanceID = import.meta.env.VITE_WATSON_SERVICE_INSTANCE_ID;

@@ -7,6 +7,8 @@ import type {
   TurnoCaja,
   DetalleCocina,
 } from '../types/database';
+import { isDemoMode } from '../demo/mode';
+import { demoLineasFor, demoXmlFor, handleDemoRequest } from '../demo/handle';
 
 class ApiClient {
   private baseUrl: string;
@@ -34,6 +36,11 @@ class ApiClient {
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    // La demo responde en memoria. Este método no abre red, así que no hay SUNAT, correo ni pagos reales.
+    if (isDemoMode()) {
+      return handleDemoRequest(endpoint, options) as T;
+    }
+
     const token = this.getToken();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -166,7 +173,7 @@ class ApiClient {
       categoria: p.categoria,
       activo: p.disponible,
       disponible: p.disponible,
-      stock_disponible: 99,
+      stock_disponible: Number(p.stockDisponible ?? p.stock_disponible ?? 99),
     }));
   }
 
@@ -366,7 +373,26 @@ class ApiClient {
     return this.request<any[]>(`/ventas/comprobantes${qs}`);
   }
 
+  async getOrdenDetalles(idComprobante: string | number): Promise<any[]> {
+    if (!isDemoMode()) return [];
+    return demoLineasFor(idComprobante);
+  }
+
   async descargarXmlUbl(idComprobante: string | number, serieCorrelativo?: string): Promise<void> {
+    if (isDemoMode()) {
+      const xml = demoXmlFor(idComprobante);
+      const blob = new Blob([xml], { type: 'application/xml' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${serieCorrelativo || 'comprobante-demo'}.xml`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      return;
+    }
+
     const token = this.getToken();
     const headers: Record<string, string> = {};
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -435,6 +461,7 @@ class ApiClient {
       email: u.email,
       rol: u.rol,
       activo: u.activo,
+      fecha_creacion: u.fechaCreacion || u.fecha_creacion,
     }));
   }
 

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Producto, CartItem } from '../types/database';
+import { isDemoMode } from '../demo/mode';
 
 interface CartContextType {
   cart: CartItem[];
@@ -19,6 +20,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [carts, setCarts] = useState<{ [table: string]: CartItem[] }>(() => {
+    if (isDemoMode()) return {};
     try {
       const saved = localStorage.getItem('el_puerto_carts');
       return saved ? JSON.parse(saved) : {};
@@ -30,6 +32,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeTable, setActiveTable] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isDemoMode()) return;
     localStorage.setItem('el_puerto_carts', JSON.stringify(carts));
   }, [carts]);
 

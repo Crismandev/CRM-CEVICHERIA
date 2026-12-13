@@ -91,13 +91,17 @@ export const POSPage: React.FC = () => {
   }, []);
 
   const fetchTurno = useCallback(async () => {
+    if (!isAdmin && !isCajero) {
+      setTurnoActual(null);
+      return;
+    }
     try {
       const turno = await api.getTurnoActual();
       setTurnoActual(turno);
     } catch (err) {
       console.error('Error al verificar turno:', err);
     }
-  }, []);
+  }, [isAdmin, isCajero]);
 
   const fetchMetrics = useCallback(async () => {
     try {

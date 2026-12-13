@@ -13,7 +13,7 @@ interface StockTableProps {
 
 export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) => {
   const { showToast } = useToast();
-  const { role } = useAuth();
+  const { isAdmin } = useAuth();
   const { askConfirm } = useConfirm();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todos');
@@ -155,7 +155,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
         </div>
 
         {/* Botón Agregar Plato */}
-        {role === 'admin' && (
+        {isAdmin && (
           <button
             onClick={handleAddClick}
             className="w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
@@ -194,7 +194,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                 <div className="flex justify-between items-center pt-2 border-t border-slate-100">
                   <div className="flex items-center gap-2">
                     <span className="text-3xs font-extrabold text-slate-400 uppercase tracking-widest">Stock:</span>
-                    {role === 'admin' ? (
+                    {isAdmin ? (
                       <div className="flex items-center gap-1.5">
                         <input
                           type="number"
@@ -239,7 +239,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                       </span>
                     )}
 
-                    {role === 'admin' && (
+                    {isAdmin && (
                       <button
                         onClick={() => handleEditClick(p)}
                         className="p-1 bg-slate-50 text-slate-500 hover:text-slate-800 border border-slate-100 rounded transition-colors cursor-pointer ml-1"
@@ -267,7 +267,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                 <th className="p-4">Precio</th>
                 <th className="p-4">Stock Disponible</th>
                 <th className="p-4">Estado</th>
-                {role === 'admin' && <th className="p-4 text-right">Acciones</th>}
+                {isAdmin && <th className="p-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
@@ -299,7 +299,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
 
                     {/* Stock disponible (edición rápida solo para admin) */}
                     <td className="p-4">
-                      {role === 'admin' ? (
+                      {isAdmin ? (
                         <div className="flex items-center gap-2">
                           <input
                             type="number"
@@ -347,7 +347,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                     </td>
 
                     {/* Acciones */}
-                    {role === 'admin' && (
+                    {isAdmin && (
                       <td className="p-4 text-right">
                         <button
                           onClick={() => handleEditClick(p)}
