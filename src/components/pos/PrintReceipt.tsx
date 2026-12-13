@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Orden } from '../../types/database';
+import { isDemoMode } from '../../demo/mode';
 
 interface PrintReceiptProps {
   printData?: {
@@ -102,7 +103,11 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: pr
       {/* Footer */}
       <div className="text-center pt-2 border-t border-dashed border-black">
         <p className="font-bold">¡GRACIAS POR SU PREFERENCIA!</p>
-        <p className="text-3xs mt-1">Este comprobante no es válido para SUNAT salvo formalización de Boleta/Factura.</p>
+        <p className="text-3xs mt-1">
+          {isDemoMode()
+            ? 'DEMO: comprobante simulado. No enviado a SUNAT ni a un operador electrónico.'
+            : 'Este comprobante no es válido para SUNAT salvo formalización de Boleta/Factura.'}
+        </p>
       </div>
     </div>
   );

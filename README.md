@@ -117,7 +117,11 @@ Variables inyectadas en tiempo de compilación del navegador:
 ```ini
 VITE_API_URL=http://localhost:8080/api
 VITE_WS_URL=ws://localhost:8080/ws
-# Opcionales para Watson Assistant:
+# Demo pública (Vercel). true = sin login y datos solo en el navegador.
+# false = login JWT contra el API. Si se omite, el build de producción entra en demo.
+# También vale DEMO_MODE. No guardes secretos en variables VITE_ o DEMO_.
+VITE_DEMO_MODE=false
+# Opcionales para Watson Assistant (no se cargan en modo demo):
 VITE_WATSON_INTEGRATION_ID=
 VITE_WATSON_REGION=us-south
 VITE_WATSON_SERVICE_INSTANCE_ID=

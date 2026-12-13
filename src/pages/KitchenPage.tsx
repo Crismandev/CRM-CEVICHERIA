@@ -39,7 +39,7 @@ export const KitchenPage: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-900 text-white overflow-hidden font-sans">
       {/* Header Cocina */}
-      <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div className="p-4 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-amber-500/10 border border-amber-500/20 rounded-lg text-amber-400">
             <ChefHat className="h-6 w-6" />
