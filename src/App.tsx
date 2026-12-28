@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { CartProvider } from './hooks/useCart';
 import { ToastProvider, useToast } from './hooks/useToast';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { ConfirmProvider } from './hooks/useConfirm';
+import { BusinessProvider } from './hooks/useBusiness';
 import { MainLayout } from './layouts/MainLayout';
+import { SettingsPage } from './pages/SettingsPage';
 import { POSPage } from './pages/POSPage';
 import { InventoryPage } from './pages/InventoryPage';
 import { OrdersPage } from './pages/OrdersPage';
@@ -15,13 +17,13 @@ import { WatsonAssistantChat } from './components/common/WatsonAssistantChat';
 import { DemoRolePicker } from './components/demo/DemoRolePicker';
 import { isDemoMode } from './demo/mode';
 
-const Spinner: React.FC = () => (
+const Spinner = () => (
   <div className="flex items-center justify-center min-h-screen bg-slate-900">
     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div>
   </div>
 );
 
-const AdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const AdminRouteGuard = ({ children }: { children: ReactNode }) => {
   const { isAdmin, loading, demoMode } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -39,7 +41,7 @@ const AdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) 
   return isAdmin ? <>{children}</> : null;
 };
 
-const InventoryRoute: React.FC = () => {
+const InventoryRoute = () => {
   const { isAdmin, isCajero, loading, demoMode } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -57,7 +59,7 @@ const InventoryRoute: React.FC = () => {
   return isAdmin || isCajero ? <InventoryPage /> : null;
 };
 
-const RoleHome: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const RoleHome = ({ children }: { children: ReactNode }) => {
   const { isCocina } = useAuth();
   const location = useLocation();
   if (isCocina && location.pathname !== '/cocina') {
@@ -78,7 +80,11 @@ const AppContent = () => {
   }
 
   if (!user) {
-    return isDemoMode() ? <DemoRolePicker /> : <LoginPage />;
+    return (
+      <BusinessProvider>
+        {isDemoMode() ? <DemoRolePicker /> : <LoginPage />}
+      </BusinessProvider>
+    );
   }
 
   return (
@@ -97,6 +103,14 @@ const AppContent = () => {
               </AdminRouteGuard>
             }
           />
+          <Route
+            path="/configuracion"
+            element={
+              <AdminRouteGuard>
+                <SettingsPage />
+              </AdminRouteGuard>
+            }
+          />
           <Route path="*" element={<POSPage />} />
         </Routes>
       </RoleHome>
@@ -111,9 +125,11 @@ function App() {
       <ToastProvider>
         <ConfirmProvider>
           <AuthProvider>
-            <CartProvider>
-              <AppContent />
-            </CartProvider>
+            <BusinessProvider>
+              <CartProvider>
+                <AppContent />
+              </CartProvider>
+            </BusinessProvider>
           </AuthProvider>
         </ConfirmProvider>
       </ToastProvider>

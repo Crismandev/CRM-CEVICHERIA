@@ -5,6 +5,7 @@ import { useToast } from '../../hooks/useToast';
 import { useAuth } from '../../hooks/useAuth';
 import { useConfirm } from '../../hooks/useConfirm';
 import { Edit2, Plus, Save, Search, CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { defaultCategory, readBusinessConfig } from '../../config/business';
 
 interface StockTableProps {
   productos: Producto[];
@@ -32,7 +33,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
   });
 
   // Categorías de platos habituales
-  const categoriasPredeterminadas = ['Ceviches', 'Entradas', 'Platos de Fondo', 'Bebidas', 'Postres', 'Otros'];
+  const categoriasPredeterminadas = readBusinessConfig().categorias;
 
   // Categorías presentes
   const categorias = useMemo(() => {
@@ -77,7 +78,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
       nombre: '',
       precio: 0,
       stock_disponible: 0,
-      categoria: 'Ceviches',
+      categoria: defaultCategory(categoriasPredeterminadas),
       activo: true,
     });
     setShowFormModal(true);
@@ -158,7 +159,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
         {isAdmin && (
           <button
             onClick={handleAddClick}
-            className="w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-11 w-full md:w-auto px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-md flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             Agregar Plato / Bebida
@@ -212,7 +213,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                         {isDirty && (
                           <button
                             onClick={() => handleQuickStockSave(String(p.id))}
-                            className="p-1 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
+                              className="min-h-10 min-w-10 inline-flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
                             title="Guardar stock"
                           >
                             <Save className="h-3.5 w-3.5" />
@@ -242,7 +243,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                     {isAdmin && (
                       <button
                         onClick={() => handleEditClick(p)}
-                        className="p-1 bg-slate-50 text-slate-500 hover:text-slate-800 border border-slate-100 rounded transition-colors cursor-pointer ml-1"
+                        className="min-h-10 min-w-10 inline-flex items-center justify-center bg-slate-50 text-slate-500 hover:text-slate-800 border border-slate-100 rounded transition-colors cursor-pointer ml-1"
                         title="Editar plato completo"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
@@ -317,7 +318,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                           {isDirty && (
                             <button
                               onClick={() => handleQuickStockSave(String(p.id))}
-                              className="p-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
+                              className="min-h-10 min-w-10 inline-flex items-center justify-center bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded transition-colors cursor-pointer"
                               title="Guardar stock"
                             >
                               <Save className="h-4 w-4" />
@@ -351,7 +352,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                       <td className="p-4 text-right">
                         <button
                           onClick={() => handleEditClick(p)}
-                          className="p-2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                          className="min-h-10 min-w-10 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
                           title="Editar plato completo"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -443,7 +444,7 @@ export const StockTable: React.FC<StockTableProps> = ({ productos, onRefresh }) 
                   Categoría *
                 </label>
                 <select
-                  value={formProduct.categoria || 'Ceviches'}
+                  value={formProduct.categoria || defaultCategory(categoriasPredeterminadas)}
                   onChange={(e) => setFormProduct((prev) => ({ ...prev, categoria: e.target.value }))}
                   className="w-full px-3 py-2 border border-slate-200 rounded-md focus:outline-none focus:border-slate-400 text-sm bg-white"
                 >

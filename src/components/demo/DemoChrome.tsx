@@ -51,7 +51,7 @@ export const RoleSwitcher: React.FC<RoleSwitcherProps> = ({ onDone, tone = 'dark
         <button
           type="button"
           onClick={resetDemo}
-          className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide cursor-pointer ${
+          className={`inline-flex items-center gap-1 min-h-10 text-[10px] font-bold uppercase tracking-wide cursor-pointer ${
             dark ? 'text-slate-400 hover:text-amber-300' : 'text-slate-500 hover:text-amber-700'
           }`}
           title="Volver a los datos de ejemplo de esta pestaña"
@@ -60,7 +60,7 @@ export const RoleSwitcher: React.FC<RoleSwitcherProps> = ({ onDone, tone = 'dark
           Reiniciar
         </button>
       </div>
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
         {DEMO_PERSONAS.map((persona) => {
           const selected = persona.rol === active;
           return (
@@ -69,7 +69,7 @@ export const RoleSwitcher: React.FC<RoleSwitcherProps> = ({ onDone, tone = 'dark
               type="button"
               aria-pressed={selected}
               onClick={() => pick(persona.rol)}
-              className={`px-1 py-1.5 rounded-md text-[10px] font-extrabold uppercase tracking-wide border transition-colors cursor-pointer ${
+              className={`min-h-10 px-1 py-2 rounded-md text-[10px] font-extrabold uppercase tracking-wide border transition-colors cursor-pointer whitespace-nowrap ${
                 selected
                   ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/50'
                   : dark

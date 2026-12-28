@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
+import { useBusiness } from '../hooks/useBusiness';
 import { DemoBadge, RoleSwitcher } from '../components/demo/DemoChrome';
-import { 
-  ChefHat, ShoppingBag, Package, LogOut, Anchor, 
-  History, ShieldAlert, Users, Menu, X, Shield, Wallet
+import {
+  ChefHat, ShoppingBag, Package, LogOut, UtensilsCrossed,
+  History, ShieldAlert, Users, Menu, X, Shield, Wallet, Settings
 } from 'lucide-react';
 
 interface MainLayoutProps {
@@ -15,6 +16,7 @@ interface MainLayoutProps {
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { showToast } = useToast();
   const { user, role, isAdmin, isCajero, isCocina, logout, demoMode } = useAuth();
+  const { business } = useBusiness();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -37,49 +39,47 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           ? [{ name: isAdmin ? 'Inventario / Platos' : 'Consulta de Stock', href: '/inventario', icon: Package }]
           : []),
         ...(isAdmin
-          ? [{ name: 'Gestión de Personal', href: '/usuarios', icon: Users }]
+          ? [
+              { name: 'Gestión de Personal', href: '/usuarios', icon: Users },
+              { name: 'Configuración', href: '/configuracion', icon: Settings },
+            ]
           : []),
       ];
 
   return (
     <div className="flex h-screen bg-slate-50 text-slate-900 font-sans antialiased overflow-hidden">
-      {/* Backdrop para móvil */}
       {isSidebarOpen && (
-        <div 
-          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden transition-opacity duration-200"
+        <div
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 xl:hidden transition-opacity duration-200"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* Sidebar Principal */}
       <aside className={`
-        fixed lg:relative inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col border-r border-slate-800 flex-shrink-0 select-none
-        transform lg:transform-none transition-transform duration-250 ease-in-out
-        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        fixed xl:relative inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col border-r border-slate-800 flex-shrink-0 select-none
+        transform xl:transform-none transition-transform duration-250 ease-in-out
+        ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full xl:translate-x-0'}
       `}>
-        
-        {/* Header - Restaurante Branding */}
         <div className="p-5 flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
-              <Anchor className="h-6 w-6" />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg shrink-0">
+              <UtensilsCrossed className="h-6 w-6" />
             </div>
-            <div>
-              <h1 className="font-extrabold text-sm uppercase tracking-wider leading-none text-white">El Puerto</h1>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 block">POS & Inventario</span>
+            <div className="min-w-0">
+              <h1 className="font-extrabold text-sm uppercase tracking-wider leading-none text-white truncate">{business.nombre}</h1>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1 block truncate">{business.subtitulo}</span>
               {demoMode && <DemoBadge className="mt-2" />}
             </div>
           </div>
           <button
             onClick={() => setIsSidebarOpen(false)}
-            className="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+            className="xl:hidden min-h-10 min-w-10 inline-flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
             title="Cerrar menú"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Enlaces de Navegación */}
         <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto min-h-0">
           {navigation.map((item) => {
             const isActive = location.pathname === item.href;
@@ -89,7 +89,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
                 key={item.name}
                 to={item.href}
                 onClick={() => setIsSidebarOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition-all duration-150 ${
+                className={`flex items-center gap-3 min-h-11 px-4 py-3 rounded-lg font-bold text-xs uppercase tracking-wider transition-all duration-150 ${
                   isActive
                     ? 'bg-slate-800 text-white border-l-4 border-emerald-500'
                     : 'text-slate-400 hover:bg-slate-800/40 hover:text-white'
@@ -103,12 +103,11 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </nav>
 
         {demoMode && (
-          <div className="hidden lg:block px-4 pb-3">
+          <div className="hidden xl:block px-4 pb-3">
             <RoleSwitcher onDone={() => setIsSidebarOpen(false)} />
           </div>
         )}
 
-        {/* Footer con Perfil y Rol */}
         <div className="p-4 border-t border-slate-800 text-xs text-slate-500 flex flex-col gap-2 bg-slate-950/20">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 overflow-hidden">
@@ -123,7 +122,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
               )}
               <div className="truncate">
                 <span className="font-bold text-slate-200 block truncate leading-none">
-                  {user?.email?.split('@')[0] || 'Usuario'}
+                  {user?.nombre || user?.email?.split('@')[0] || 'Usuario'}
                 </span>
                 <span className="text-[10px] font-extrabold uppercase text-emerald-400 block mt-1 tracking-wider">
                   {role?.toUpperCase() || 'MOZO'}
@@ -132,7 +131,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
             </div>
             <button
               onClick={handleLogoutClick}
-              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+              className="min-h-10 min-w-10 inline-flex items-center justify-center text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
               title={demoMode ? 'Volver a elegir rol' : 'Cerrar sesión'}
             >
               <LogOut className="h-4 w-4" />
@@ -141,19 +140,18 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
         </div>
       </aside>
 
-      {/* Contenido Principal con Barra Superior Móvil */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="lg:hidden bg-slate-900 text-white px-4 py-3 flex flex-col gap-2 border-b border-slate-800 flex-shrink-0">
+        <header className="xl:hidden bg-slate-900 text-white px-4 py-3 flex flex-col gap-2 border-b border-slate-800 flex-shrink-0">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={() => setIsSidebarOpen(true)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+                className="min-h-10 min-w-10 inline-flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
                 title="Abrir menú"
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="font-black text-sm uppercase tracking-wider truncate">El Puerto POS</span>
+              <span className="font-black text-sm uppercase tracking-wider truncate">{business.nombre}</span>
             </div>
             {demoMode ? <DemoBadge /> : (
               <span className="text-[10px] font-extrabold bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded uppercase">
@@ -164,7 +162,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
           {demoMode && <RoleSwitcher tone="dark" />}
         </header>
 
-        <main className="flex-1 overflow-hidden relative">
+        <main className="flex-1 overflow-hidden relative min-h-0">
           {children}
         </main>
       </div>

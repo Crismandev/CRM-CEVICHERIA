@@ -1,5 +1,6 @@
 import { api } from './api';
 import { isDemoMode } from '../demo/mode';
+import { defaultCategory, readBusinessConfig } from '../config/business';
 import type { Producto, Mesa, Perfil } from '../types/database';
 
 export const db = {
@@ -48,7 +49,7 @@ export const db = {
     return api.createProducto({
       nombre: producto.nombre || 'Nuevo Plato',
       precio: producto.precio || 0,
-      categoria: producto.categoria || 'Ceviches',
+      categoria: producto.categoria || defaultCategory(readBusinessConfig().categorias),
       disponible: producto.activo ?? true,
     });
   },
