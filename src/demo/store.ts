@@ -3,7 +3,7 @@ import { createSeed } from './seed';
 import type { DemoComprobante, DemoState } from './types';
 
 const STATE_KEY = 'cevicheria_demo_state';
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
 
 interface PersistedDemo {
   version: number;

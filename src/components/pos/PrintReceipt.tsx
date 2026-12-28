@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Orden } from '../../types/database';
 import { isDemoMode } from '../../demo/mode';
+import { useBusiness } from '../../hooks/useBusiness';
 
 interface PrintReceiptProps {
   printData?: {
@@ -10,6 +11,7 @@ interface PrintReceiptProps {
       cantidad: number;
       precioUnitario: number;
       subtotal: number;
+      notasEspeciales?: string | null;
     }[];
   } | null;
   orden?: Orden;
@@ -18,10 +20,12 @@ interface PrintReceiptProps {
     cantidad: number;
     precioUnitario: number;
     subtotal: number;
+    notasEspeciales?: string | null;
   }[];
 }
 
 export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: propOrden, items: propItems }) => {
+  const { business } = useBusiness();
   const activeOrden = propOrden || printData?.orden;
   const activeItems = propItems || printData?.items;
 
@@ -32,41 +36,45 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: pr
   const fecha = new Date(orden.fecha_creacion).toLocaleString('es-PE', {
     timeZone: 'America/Lima',
   });
+  const serie = orden.serieCorrelativo || orden.serie_correlativo || String(orden.id);
+  const atendido = orden.creado_por || 'Personal de caja';
+  const metodo = orden.metodoPago || orden.metodo_pago || 'EFECTIVO';
+  const recibido = Number(orden.montoRecibido ?? orden.monto_recibido ?? orden.total);
+  const vuelto = Number(orden.vuelto ?? 0);
 
   return (
     <div id="print-area" className="hidden print:block w-[80mm] p-4 bg-white text-black font-mono text-xs leading-normal">
-      {/* Cevichería Header */}
       <div className="text-center border-b border-dashed border-black pb-3 mb-3">
-        <h1 className="text-sm font-bold uppercase">CEVICHERÍA EL PUERTO</h1>
-        <p>Av. Larco 456, Miraflores - Lima</p>
-        <p>Telf: (01) 444-5566</p>
+        <h1 className="text-sm font-bold uppercase">{business.nombre}</h1>
+        <p>{business.direccion}</p>
+        <p>Telf: {business.telefono}</p>
+        <p>RUC: {business.ruc}</p>
         <p className="font-bold mt-2 uppercase">
-          {orden.tipo_comprobante === 'ticket' ? 'TICKET DE CONTROL' : orden.tipo_comprobante === 'boleta' ? 'BOLETA DE VENTA ELECTRÓNICA' : 'FACTURA ELECTRÓNICA'}
+          {String(orden.tipo_comprobante).toLowerCase() === 'ticket'
+            ? 'TICKET DE CONTROL'
+            : String(orden.tipo_comprobante).toLowerCase() === 'boleta'
+              ? 'BOLETA DE VENTA ELECTRONICA'
+              : 'FACTURA ELECTRONICA'}
         </p>
-        <p className="text-2xs">N° {orden.id.substring(0, 8).toUpperCase()}</p>
+        <p className="text-2xs font-bold">{serie}</p>
       </div>
 
-      {/* metadata */}
       <div className="space-y-1 mb-3 border-b border-dashed border-black pb-3">
         <p><strong>Fecha:</strong> {fecha}</p>
-        {orden.creado_por ? (
-          <p><strong>Atendido por:</strong> {orden.creado_por}</p>
-        ) : (
-          <p><strong>Atendido por:</strong> Cajero Central</p>
-        )}
+        <p><strong>Atendido por:</strong> {atendido}</p>
         {orden.mesa && (
-          <p><strong>Ubicación:</strong> {orden.mesa}</p>
+          <p><strong>Mesa:</strong> {orden.mesa}</p>
         )}
         {orden.documento_cliente && (
           <p>
-            <strong>{orden.tipo_comprobante === 'factura' ? 'RUC:' : 'DNI/RUC:'}</strong>{' '}
+            <strong>{String(orden.tipo_comprobante).toLowerCase() === 'factura' ? 'RUC:' : 'DNI/RUC:'}</strong>{' '}
             {orden.documento_cliente}
           </p>
         )}
-        <p><strong>Estado:</strong> {orden.estado.toUpperCase()}</p>
+        <p><strong>Pago:</strong> {metodo}</p>
+        <p><strong>Estado:</strong> {String(orden.estado).toUpperCase()}</p>
       </div>
 
-      {/* Items Table */}
       <div className="mb-3 border-b border-dashed border-black pb-3">
         <div className="flex justify-between font-bold border-b border-black pb-1 mb-1">
           <span className="w-1/12 text-left">Cant</span>
@@ -75,16 +83,20 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: pr
         </div>
         <div className="space-y-1">
           {items.map((item, idx) => (
-            <div key={idx} className="flex justify-between items-start">
-              <span className="w-1/12 text-left">{item.cantidad}</span>
-              <span className="w-7/12 text-left leading-tight">{item.nombre}</span>
-              <span className="w-4/12 text-right">S/ {item.subtotal.toFixed(2)}</span>
+            <div key={idx}>
+              <div className="flex justify-between items-start">
+                <span className="w-1/12 text-left">{item.cantidad}</span>
+                <span className="w-7/12 text-left leading-tight">{item.nombre}</span>
+                <span className="w-4/12 text-right">S/ {item.subtotal.toFixed(2)}</span>
+              </div>
+              {item.notasEspeciales && (
+                <p className="pl-4 text-[10px]">Nota: {item.notasEspeciales}</p>
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Totales */}
       <div className="space-y-1 text-right mb-4">
         <div className="flex justify-between">
           <span>Op. Gravada:</span>
@@ -98,15 +110,22 @@ export const PrintReceipt: React.FC<PrintReceiptProps> = ({ printData, orden: pr
           <span>TOTAL:</span>
           <span>S/ {orden.total.toFixed(2)}</span>
         </div>
+        <div className="flex justify-between">
+          <span>Recibido:</span>
+          <span>S/ {recibido.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Vuelto:</span>
+          <span>S/ {vuelto.toFixed(2)}</span>
+        </div>
       </div>
 
-      {/* Footer */}
       <div className="text-center pt-2 border-t border-dashed border-black">
-        <p className="font-bold">¡GRACIAS POR SU PREFERENCIA!</p>
+        <p className="font-bold">Gracias por su preferencia</p>
         <p className="text-3xs mt-1">
           {isDemoMode()
-            ? 'DEMO: comprobante simulado. No enviado a SUNAT ni a un operador electrónico.'
-            : 'Este comprobante no es válido para SUNAT salvo formalización de Boleta/Factura.'}
+            ? 'DEMO: comprobante simulado. No enviado a SUNAT ni a un operador electronico.'
+            : 'Este comprobante no es valido para SUNAT salvo formalizacion de Boleta/Factura.'}
         </p>
       </div>
     </div>

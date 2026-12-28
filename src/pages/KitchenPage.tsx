@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import type { DetalleCocina } from '../types/database';
 import { useToast } from '../hooks/useToast';
 import { ChefHat, Clock, CheckCircle2, Flame, AlertCircle } from 'lucide-react';
+import { formatKitchenStatus } from '../utils/format';
 
 export const KitchenPage: React.FC = () => {
   const { showToast } = useToast();
@@ -29,7 +30,7 @@ export const KitchenPage: React.FC = () => {
   const handleCambiarEstado = async (idDetalle: number, nuevoEstado: 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO') => {
     try {
       await api.actualizarEstadoCocina(idDetalle, nuevoEstado);
-      showToast(`Plato marcado como ${nuevoEstado}`, 'success');
+      showToast(`Plato marcado como ${formatKitchenStatus(nuevoEstado)}`, 'success');
       cargarComandas();
     } catch (err: any) {
       showToast(err.message || 'Error al cambiar estado', 'error');
@@ -93,14 +94,14 @@ export const KitchenPage: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between border-b border-slate-700/60 pb-2 mb-3">
                     <span className="text-xs font-black px-2.5 py-1 rounded-md bg-slate-900 text-amber-400 font-mono">
-                      🏠 {c.nombreMesa || `Mesa ${c.numeroMesa}`}
+                      {c.nombreMesa || `Mesa ${c.numeroMesa}`}
                     </span>
-                    <span className={`text-3xs font-extrabold uppercase px-2 py-0.5 rounded tracking-wider ${
+                    <span className={`text-3xs font-extrabold px-2 py-0.5 rounded tracking-wider ${
                       c.estadoCocina === 'PENDIENTE'
                         ? 'bg-amber-500/20 text-amber-300'
                         : 'bg-sky-500/20 text-sky-300'
                     }`}>
-                      {c.estadoCocina}
+                      {formatKitchenStatus(c.estadoCocina)}
                     </span>
                   </div>
 
@@ -127,7 +128,7 @@ export const KitchenPage: React.FC = () => {
                   {c.estadoCocina === 'PENDIENTE' && (
                     <button
                       onClick={() => handleCambiarEstado(c.idDetalle, 'EN_PREPARACION')}
-                      className="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-10 px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <Flame className="h-3.5 w-3.5" />
                       Preparar
@@ -136,7 +137,7 @@ export const KitchenPage: React.FC = () => {
                   {c.estadoCocina === 'EN_PREPARACION' && (
                     <button
                       onClick={() => handleCambiarEstado(c.idDetalle, 'LISTO')}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-10 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Listo para Despacho

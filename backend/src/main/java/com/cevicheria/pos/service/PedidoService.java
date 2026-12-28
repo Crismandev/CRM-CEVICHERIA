@@ -19,7 +19,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class PedidoService {
@@ -85,25 +89,38 @@ public class PedidoService {
             mesaRepository.save(mesa);
         }
 
-        // Limpiar detalles anteriores o sincronizar lista completa
-        pedido.getDetalles().clear();
+        Map<Integer, DetallePedido> existentes = new HashMap<>();
+        for (DetallePedido detalle : pedido.getDetalles()) {
+            existentes.put(detalle.getProducto().getIdProducto(), detalle);
+        }
+
+        Set<Integer> productosSolicitados = new HashSet<>();
         BigDecimal totalCalculado = BigDecimal.ZERO;
 
         for (DetallePedidoRequest itemReq : request.items()) {
             Producto prod = productoRepository.findById(itemReq.idProducto())
                     .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado: " + itemReq.idProducto()));
 
-            DetallePedido det = new DetallePedido();
-            det.setPedido(pedido);
-            det.setProducto(prod);
-            det.setCantidad(itemReq.cantidad());
-            det.setPrecioUnitario(prod.getPrecio());
-            det.setNotasEspeciales(itemReq.notasEspeciales());
-            det.setEstadoCocina("PENDIENTE");
-
-            pedido.getDetalles().add(det);
+            productosSolicitados.add(prod.getIdProducto());
+            DetallePedido existente = existentes.get(prod.getIdProducto());
+            if (existente != null) {
+                existente.setCantidad(itemReq.cantidad());
+                existente.setPrecioUnitario(prod.getPrecio());
+                existente.setNotasEspeciales(itemReq.notasEspeciales());
+            } else {
+                DetallePedido det = new DetallePedido();
+                det.setPedido(pedido);
+                det.setProducto(prod);
+                det.setCantidad(itemReq.cantidad());
+                det.setPrecioUnitario(prod.getPrecio());
+                det.setNotasEspeciales(itemReq.notasEspeciales());
+                det.setEstadoCocina("PENDIENTE");
+                pedido.getDetalles().add(det);
+            }
             totalCalculado = totalCalculado.add(prod.getPrecio().multiply(BigDecimal.valueOf(itemReq.cantidad())));
         }
+
+        pedido.getDetalles().removeIf(detalle -> !productosSolicitados.contains(detalle.getProducto().getIdProducto()));
 
         pedido.setTotal(totalCalculado);
         Pedido guardado = pedidoRepository.save(pedido);
@@ -119,8 +136,9 @@ public class PedidoService {
         Pedido pedido = pedidoRepository.findById(idPedido)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
 
-        if (!"ABIERTO".equalsIgnoreCase(pedido.getEstado())) {
-            throw new BusinessRuleException("El pedido no está en estado ABIERTO");
+        String estadoActual = pedido.getEstado() == null ? "" : pedido.getEstado().toUpperCase();
+        if (!List.of("ABIERTO", "ENVIADO_COCINA", "EN_COBRANZA").contains(estadoActual)) {
+            throw new BusinessRuleException("El pedido no admite envío a cocina en su estado actual");
         }
 
         pedido.setEstado("ENVIADO_COCINA");

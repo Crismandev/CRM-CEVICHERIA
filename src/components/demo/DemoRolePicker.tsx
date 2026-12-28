@@ -1,6 +1,7 @@
 import React from 'react';
-import { Anchor, ChefHat, ShieldAlert, UtensilsCrossed, Wallet } from 'lucide-react';
+import { ChefHat, ShieldAlert, UtensilsCrossed, Wallet } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useBusiness } from '../../hooks/useBusiness';
 import { DEMO_PERSONAS, type DemoRole } from '../../demo/personas';
 import { DemoBadge } from './DemoChrome';
 
@@ -20,6 +21,7 @@ const ACCENT: Record<DemoRole, string> = {
 
 export const DemoRolePicker: React.FC = () => {
   const { switchRole } = useAuth();
+  const { business } = useBusiness();
 
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-slate-950 font-sans overflow-hidden px-4 py-10">
@@ -32,11 +34,11 @@ export const DemoRolePicker: React.FC = () => {
       <div className="relative z-10 w-full max-w-3xl">
         <div className="text-center flex flex-col items-center gap-3 mb-6">
           <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20">
-            <Anchor className="h-9 w-9" />
+            <UtensilsCrossed className="h-9 w-9" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black uppercase tracking-widest text-white leading-none">
-              Restaurante El Puerto
+              {business.nombre}
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
               Elige un rol para explorar

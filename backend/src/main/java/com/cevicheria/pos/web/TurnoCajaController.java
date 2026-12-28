@@ -26,6 +26,7 @@ public class TurnoCajaController {
     }
 
     @GetMapping("/activo")
+    @PreAuthorize("hasAnyAuthority('ADMINISTRADOR', 'CAJERO', 'MOZO')")
     @Operation(summary = "Obtener el turno de caja abierto actual")
     public ResponseEntity<TurnoCaja> obtenerTurnoActivo() {
         TurnoCaja turno = turnoCajaService.obtenerTurnoActivo();

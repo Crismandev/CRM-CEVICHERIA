@@ -173,7 +173,7 @@ export const OrdersPage: React.FC = () => {
   }, [filteredOrdenes]);
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto min-h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] flex flex-col overflow-y-auto lg:overflow-hidden">
+    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto h-full flex flex-col overflow-y-auto">
       
       {/* 1. KPIs Superiores */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 flex-shrink-0">
@@ -265,7 +265,7 @@ export const OrdersPage: React.FC = () => {
               <button
                 key={range}
                 onClick={() => setDateFilter(range)}
-                className={`px-2.5 py-1 rounded text-[11px] font-bold uppercase transition-all cursor-pointer ${
+                className={`min-h-10 px-2.5 py-2 rounded text-[11px] font-bold uppercase transition-all cursor-pointer ${
                   dateFilter === range ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -323,7 +323,7 @@ export const OrdersPage: React.FC = () => {
                             {orden.tipo_comprobante} {orden.documento_cliente ? `• ${orden.documento_cliente}` : ''}
                           </div>
                         </td>
-                        <td className="py-3 px-3 text-slate-600">
+                        <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
                           {new Date(orden.fecha_creacion).toLocaleDateString('es-PE', {
                             day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'
                           })}
@@ -349,7 +349,7 @@ export const OrdersPage: React.FC = () => {
                               e.stopPropagation();
                               handleSelectOrden(orden);
                             }}
-                            className="p-1 hover:bg-slate-200 rounded text-slate-600"
+                            className="min-h-10 min-w-10 inline-flex items-center justify-center hover:bg-slate-200 rounded text-slate-600"
                             title="Ver Detalle"
                           >
                             <Eye className="h-4 w-4" />
@@ -382,14 +382,14 @@ export const OrdersPage: React.FC = () => {
                   {/* Descarga XML UBL 2.1 (Brecha B4) */}
                   <button
                     onClick={() => handleDescargarUbl(selectedOrden.id, selectedOrden.serieCorrelativo)}
-                    className="p-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="min-h-10 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md text-xs font-bold flex items-center gap-1 cursor-pointer"
                     title="Descargar XML UBL 2.1 oficial"
                   >
                     <Download className="h-4 w-4" /> XML UBL
                   </button>
                   <button
                     onClick={handleReprint}
-                    className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-bold flex items-center gap-1 cursor-pointer"
+                    className="min-h-10 min-w-10 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-bold flex items-center gap-1 cursor-pointer"
                     title="Imprimir ticket"
                   >
                     <Printer className="h-4 w-4" />
@@ -470,7 +470,7 @@ export const OrdersPage: React.FC = () => {
                 <div className="pt-4 border-t border-slate-200">
                   <button
                     onClick={() => handleAnnulOrder(selectedOrden.id)}
-                    className="w-full py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full min-h-11 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Ban className="h-4 w-4" /> Anular Comprobante & Revertir Insumos
                   </button>

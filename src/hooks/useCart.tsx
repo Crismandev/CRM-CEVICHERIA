@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import type { Producto, CartItem } from '../types/database';
-import { isDemoMode } from '../demo/mode';
 
 interface CartContextType {
   cart: CartItem[];
@@ -9,6 +8,7 @@ interface CartContextType {
   decrementQuantity: (productoId: string | number) => void;
   updateItemNote: (productoId: string | number, notas: string) => void;
   clearCart: () => void;
+  replaceTableCart: (table: string, items: CartItem[]) => void;
   total: number;
   totalItems: number;
   activeTable: string | null;
@@ -17,23 +17,28 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+const CARTS_KEY = 'pos_table_carts';
+
+function readStoredCarts(): { [table: string]: CartItem[] } {
+  try {
+    const saved = sessionStorage.getItem(CARTS_KEY) || localStorage.getItem(CARTS_KEY);
+    return saved ? JSON.parse(saved) : {};
+  } catch {
+    return {};
+  }
+}
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [carts, setCarts] = useState<{ [table: string]: CartItem[] }>(() => {
-    if (isDemoMode()) return {};
-    try {
-      const saved = localStorage.getItem('el_puerto_carts');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
+  const [carts, setCarts] = useState<{ [table: string]: CartItem[] }>(() => readStoredCarts());
   const [activeTable, setActiveTable] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isDemoMode()) return;
-    localStorage.setItem('el_puerto_carts', JSON.stringify(carts));
+    try {
+      sessionStorage.setItem(CARTS_KEY, JSON.stringify(carts));
+      localStorage.setItem(CARTS_KEY, JSON.stringify(carts));
+    } catch {
+      // El almacenamiento puede estar bloqueado; el carrito sigue en memoria.
+    }
   }, [carts]);
 
   const cart = useMemo(() => {
@@ -45,9 +50,16 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return carts[table] || [];
   }, [carts]);
 
+  const replaceTableCart = useCallback((table: string, items: CartItem[]) => {
+    setCarts((prevCarts) => ({
+      ...prevCarts,
+      [table]: items,
+    }));
+  }, []);
+
   const addToCart = useCallback((producto: Producto) => {
     if (!activeTable) return;
-    
+
     setCarts((prevCarts) => {
       const prevCart = prevCarts[activeTable] || [];
       const existingItemIndex = prevCart.findIndex((item) => String(item.producto.id) === String(producto.id));
@@ -91,11 +103,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const removeFromCart = useCallback((productoId: string | number) => {
     if (!activeTable) return;
-    
+
     setCarts((prevCarts) => {
       const prevCart = prevCarts[activeTable] || [];
       const newCart = prevCart.filter((item) => String(item.producto.id) !== String(productoId));
-      
+
       return {
         ...prevCarts,
         [activeTable]: newCart,
@@ -105,11 +117,11 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const decrementQuantity = useCallback((productoId: string | number) => {
     if (!activeTable) return;
-    
+
     setCarts((prevCarts) => {
       const prevCart = prevCarts[activeTable] || [];
       const existingItemIndex = prevCart.findIndex((item) => String(item.producto.id) === String(productoId));
-      
+
       if (existingItemIndex === -1) return prevCarts;
 
       const existingItem = prevCart[existingItemIndex];
@@ -133,7 +145,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = useCallback(() => {
     if (!activeTable) return;
-    
+
     setCarts((prevCarts) => {
       const newCarts = { ...prevCarts };
       delete newCarts[activeTable];
@@ -156,6 +168,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     decrementQuantity,
     updateItemNote,
     clearCart,
+    replaceTableCart,
     total,
     totalItems,
     activeTable,

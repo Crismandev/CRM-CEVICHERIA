@@ -466,10 +466,14 @@ class ApiClient {
   }
 
   async createUsuario(usuario: { nombre: string; email: string; password?: string; clave?: string; rol: string; activo?: boolean }): Promise<Perfil> {
+    const clave = (usuario.clave || usuario.password || '').trim();
+    if (clave.length < 6) {
+      throw new Error('La contraseña es obligatoria y debe tener al menos 6 caracteres.');
+    }
     const payload = {
       nombre: usuario.nombre,
       email: usuario.email,
-      clave: usuario.clave || usuario.password || 'Cevicheria2026*',
+      clave,
       rol: usuario.rol,
       activo: usuario.activo ?? true,
     };

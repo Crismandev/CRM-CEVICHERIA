@@ -72,6 +72,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/insumos/**", "/api/recetas/**").hasAuthority("ADMINISTRADOR")
 
                         // Operaciones de Caja y Comprobantes
+                        .requestMatchers(HttpMethod.GET, "/api/turnos/activo").hasAnyAuthority("ADMINISTRADOR", "CAJERO", "MOZO")
                         .requestMatchers("/api/turnos/**").hasAnyAuthority("ADMINISTRADOR", "CAJERO")
                         .requestMatchers(HttpMethod.POST, "/api/comprobantes/*/anular", "/api/ventas/comprobantes/*/anular").hasAuthority("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.GET, "/api/comprobantes/**", "/api/ventas/**", "/api/reportes/**").hasAnyAuthority("ADMINISTRADOR", "CAJERO", "MOZO")

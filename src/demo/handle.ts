@@ -1,3 +1,4 @@
+import { defaultCategory, readBusinessConfig } from '../config/business';
 import { isSameLocalDay, money, splitIgv } from './money';
 import { readDemoUser } from './session';
 import { commitDemoState, findDemoComprobante, getDemoState, replaceDemoState } from './store';
@@ -227,7 +228,7 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
       idProducto: state.seq.producto,
       nombre: String(body.nombre || 'Nuevo plato'),
       precio: money(Number(body.precio || 0)),
-      categoria: String(body.categoria || 'Ceviches'),
+      categoria: String(body.categoria || defaultCategory(readBusinessConfig().categorias)),
       disponible: body.disponible !== false && body.activo !== false,
       stockDisponible: Number(body.stock_disponible ?? body.stockDisponible ?? 0),
     };
@@ -363,18 +364,34 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
       };
       state.pedidos.push(pedido);
     }
-    pedido.detalles = items.map((item) => {
+    const previousByProduct = new Map(pedido.detalles.map((detalle) => [detalle.idProducto, detalle]));
+    const nextDetalles: DemoDetalle[] = [];
+    for (const item of items) {
       const producto = productoOrThrow(state, Number(item.idProducto));
-      state.seq.detalle += 1;
-      return {
-        idDetalle: state.seq.detalle,
-        idProducto: producto.idProducto,
-        cantidad: Number(item.cantidad || 1),
-        precioUnitario: producto.precio,
-        notasEspeciales: item.notasEspeciales ? String(item.notasEspeciales) : null,
-        estadoCocina: 'PENDIENTE' as const,
-      };
-    });
+      const cantidad = Number(item.cantidad || 1);
+      const notas = item.notasEspeciales ? String(item.notasEspeciales) : null;
+      const previous = previousByProduct.get(producto.idProducto);
+      if (previous) {
+        nextDetalles.push({
+          ...previous,
+          cantidad,
+          precioUnitario: producto.precio,
+          notasEspeciales: notas,
+        });
+        previousByProduct.delete(producto.idProducto);
+      } else {
+        state.seq.detalle += 1;
+        nextDetalles.push({
+          idDetalle: state.seq.detalle,
+          idProducto: producto.idProducto,
+          cantidad,
+          precioUnitario: producto.precio,
+          notasEspeciales: notas,
+          estadoCocina: 'PENDIENTE',
+        });
+      }
+    }
+    pedido.detalles = nextDetalles;
     const mesa = mesaOrThrow(state, idMesa);
     if (mesa.estado === 'LIBRE') {
       mesa.estado = 'OCUPADA';
@@ -474,6 +491,12 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
       const insumo = state.insumos.find((item) => item.idInsumo === consumo.idInsumo);
       if (insumo) insumo.stockActual = money(insumo.stockActual - consumo.cantidad);
     }
+    for (const detalle of pedido.detalles) {
+      const producto = state.productos.find((item) => item.idProducto === detalle.idProducto);
+      if (producto) {
+        producto.stockDisponible = Math.max(0, Number(producto.stockDisponible || 0) - detalle.cantidad);
+      }
+    }
 
     const impuestos = splitIgv(total);
     state.seq.comprobante += 1;
@@ -531,6 +554,12 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
       const insumo = state.insumos.find((item) => item.idInsumo === consumo.idInsumo);
       if (insumo) insumo.stockActual = money(insumo.stockActual + consumo.cantidad);
     }
+    for (const linea of comprobante.lineas) {
+      const producto = state.productos.find((item) => item.nombre === linea.productos.nombre);
+      if (producto) {
+        producto.stockDisponible = Number(producto.stockDisponible || 0) + linea.cantidad;
+      }
+    }
     if (comprobante.metodoPago === 'EFECTIVO' && state.turno?.estado === 'ABIERTO') {
       state.turno.montoEsperado = money(Math.max(state.turno.montoApertura, state.turno.montoEsperado - comprobante.montoTotal));
     }
@@ -554,7 +583,7 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
   }
 
   if (method === 'GET' && path === '/turnos/activo') {
-    allow(['ADMINISTRADOR', 'CAJERO']);
+    allow([...STAFF]);
     if (!state.turno || state.turno.estado !== 'ABIERTO') return null;
     return { ...state.turno };
   }
@@ -623,9 +652,10 @@ function dispatchDemo(endpoint: string, options: RequestInit = {}): unknown {
     if (state.usuarios.some((item) => item.email.toLowerCase() === email)) {
       throw new Error('Ya existe un colaborador con ese correo.');
     }
-    // La clave se pide en el formulario y se descarta: la demo no guarda contraseñas.
-    void body.clave;
-    void body.password;
+    const clave = String(body.clave || body.password || '').trim();
+    if (clave.length < 6) {
+      throw new Error('La contraseña debe tener al menos 6 caracteres.');
+    }
     state.seq.usuario += 1;
     const usuario = {
       idUsuario: state.seq.usuario,

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
-import { Anchor, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { UtensilsCrossed, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { useBusiness } from '../hooks/useBusiness';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const { showToast } = useToast();
+  const { business } = useBusiness();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -75,10 +77,10 @@ export const LoginPage: React.FC = () => {
         {/* Encabezado Logo */}
         <div className="text-center flex flex-col items-center gap-3">
           <div className="p-3 bg-emerald-500/10 text-emerald-600 rounded-2xl border border-emerald-500/20 shadow-inner">
-            <Anchor className="h-10 w-10 animate-pulse" />
+            <UtensilsCrossed className="h-10 w-10" />
           </div>
           <div>
-            <h1 className="text-xl font-black uppercase tracking-widest text-slate-900 leading-none">Restaurante El Puerto</h1>
+            <h1 className="text-xl font-black uppercase tracking-widest text-slate-900 leading-none">{business.nombre}</h1>
             <p className="text-2xs font-extrabold uppercase tracking-widest text-slate-500 mt-2">Terminal de Puntos de Venta</p>
           </div>
         </div>
@@ -141,7 +143,7 @@ export const LoginPage: React.FC = () => {
           {/* Error Message */}
           {errorMessage && (
             <p className="text-3xs font-bold text-red-600 uppercase tracking-wider text-center mt-1 bg-red-50 py-2 border border-red-200 rounded-lg">
-              ⚠️ {errorMessage}
+              {errorMessage}
             </p>
           )}
 

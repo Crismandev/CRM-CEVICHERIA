@@ -22,7 +22,10 @@ const PRODUCTOS: Array<[string, number, string, number]> = [
   ['Choritos a la Chalaca (6 und)', 19, 'Entradas', 20],
   ['Arroz con Mariscos a la Portada', 34, 'Platos de Fondo', 26],
   ['Chaufa Marino con Pescado y Mariscos', 32, 'Platos de Fondo', 24],
-  ['Jalea Mixta Familiar El Puerto', 45, 'Platos de Fondo', 16],
+  ['Jalea Mixta Familiar', 45, 'Platos de Fondo', 16],
+  ['Lomo Saltado Criollo', 28, 'Platos de Fondo', 22],
+  ['1/4 Pollo a la Brasa', 22, 'Parrillas', 30],
+  ['Cafe Americano', 7, 'Bebidas', 50],
   ['Parihuela Especial Concentrada', 38, 'Platos de Fondo', 14],
   ['Sudado de Corvina al Vino Blanco', 39, 'Platos de Fondo', 18],
   ['Tiradito Tradicional en Crema de Aji Amarillo', 34, 'Ceviches', 20],
@@ -105,7 +108,7 @@ const RECETAS: Array<[string, Array<[string, number]>]> = [
     ['Pulpo Precocido', 40],
     ['Cebolla Roja Picada', 30],
   ]],
-  ['Jalea Mixta Familiar El Puerto', [
+  ['Jalea Mixta Familiar', [
     ['Filete de Corvina Fresco', 200],
     ['Calamar Fresco Limpio', 180],
     ['Langostinos Desvenados', 100],
@@ -250,15 +253,17 @@ export function createSeed(): DemoState {
     emitir('TICKET', 'Chicharron de Calamar Crocante', 1, null, 'EFECTIVO', 30, null, 1, atLocal(1, 13, 20), 'EMITIDO'),
     emitir('TICKET', 'Ceviche Clasico de Corvina', 1, 'Sin camote', 'EFECTIVO', 50, null, 2, atLocal(0, 11, 10), 'EMITIDO'),
     emitir('BOLETA', 'Ceviche Mixto Tradicional', 1, null, 'YAPE', 36, '45678912', 4, atLocal(0, 12, 35), 'EMITIDO'),
-    emitir('FACTURA', 'Jalea Mixta Familiar El Puerto', 1, null, 'TARJETA', 45, '20999999991', 6, atLocal(0, 13, 5), 'EMITIDO'),
+    emitir('FACTURA', 'Jalea Mixta Familiar', 1, null, 'TARJETA', 45, '20999999991', 6, atLocal(0, 13, 5), 'EMITIDO'),
     emitir('TICKET', 'Leche de Tigre Marina', 1, null, 'EFECTIVO', 20, null, 9, atLocal(0, 13, 40), 'ANULADO'),
   ];
 
   const ceviche = producto('Ceviche Clasico de Corvina');
   const leche = producto('Leche de Tigre Marina');
-  const jalea = producto('Jalea Mixta Familiar El Puerto');
+  const jalea = producto('Jalea Mixta Familiar');
   const chicha = producto('Chicha Morada Artesanal - Jarra 1L');
   const arroz = producto('Arroz con Mariscos a la Portada');
+  const lomo = producto('Lomo Saltado Criollo');
+  const pollo = producto('1/4 Pollo a la Brasa');
 
   const mesas = Array.from({ length: 22 }, (_, index) => {
     const numero = index + 1;
@@ -335,6 +340,31 @@ export function createSeed(): DemoState {
       ],
     },
     {
+      idPedido: 4,
+      idMesa: 5,
+      idUsuario: 3,
+      fechaHora: atLocal(0, 13, 42),
+      estado: 'ENVIADO_COCINA',
+      detalles: [
+        {
+          idDetalle: 6,
+          idProducto: lomo.idProducto,
+          cantidad: 1,
+          precioUnitario: lomo.precio,
+          notasEspeciales: 'Sin cebolla',
+          estadoCocina: 'EN_PREPARACION',
+        },
+        {
+          idDetalle: 7,
+          idProducto: pollo.idProducto,
+          cantidad: 1,
+          precioUnitario: pollo.precio,
+          notasEspeciales: null,
+          estadoCocina: 'PENDIENTE',
+        },
+      ],
+    },
+    {
       idPedido: 3,
       idMesa: 8,
       idUsuario: 2,
@@ -363,8 +393,8 @@ export function createSeed(): DemoState {
       producto: productos.length,
       insumo: insumos.length,
       receta: recetas.length,
-      pedido: 3,
-      detalle: 5,
+      pedido: 4,
+      detalle: 7,
       comprobante: comprobantes.length,
       usuario: 4,
       turno: 1,

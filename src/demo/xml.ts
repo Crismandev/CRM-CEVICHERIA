@@ -1,3 +1,4 @@
+import { readBusinessConfig } from '../config/business';
 import type { DemoComprobante, DemoLinea } from './types';
 
 function escapeXml(value: string): string {
@@ -25,6 +26,7 @@ export function buildDemoXml(comprobante: DemoComprobante): string {
     <cac:Price><cbc:PriceAmount currencyID="PEN">${linea.precio_unitario.toFixed(2)}</cbc:PriceAmount></cac:Price>
   </cac:InvoiceLine>`).join('');
 
+  const business = readBusinessConfig();
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- SIMULACION LOCAL DE DEMO. Este XML NO fue enviado a SUNAT ni a un Operador de Servicios Electronicos. No tiene validez tributaria. -->
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -37,8 +39,8 @@ export function buildDemoXml(comprobante: DemoComprobante): string {
   <cbc:DocumentCurrencyCode>PEN</cbc:DocumentCurrencyCode>
   <cac:AccountingSupplierParty>
     <cac:Party>
-      <cac:PartyIdentification><cbc:ID schemeID="6">00000000000</cbc:ID></cac:PartyIdentification>
-      <cac:PartyLegalEntity><cbc:RegistrationName>CEVICHERIA EL PUERTO (DEMO)</cbc:RegistrationName></cac:PartyLegalEntity>
+      <cac:PartyIdentification><cbc:ID schemeID="6">${escapeXml(business.ruc)}</cbc:ID></cac:PartyIdentification>
+      <cac:PartyLegalEntity><cbc:RegistrationName>${escapeXml(business.razonSocial)} (DEMO)</cbc:RegistrationName></cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty>

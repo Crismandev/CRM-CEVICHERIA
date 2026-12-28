@@ -9,6 +9,7 @@ import {
   Package, Layers, UtensilsCrossed, Plus, Search, 
   AlertTriangle, Edit2, Trash2, CheckCircle, X 
 } from 'lucide-react';
+import { formatUnitCost } from '../utils/format';
 
 export const InventoryPage: React.FC = () => {
   const { showToast } = useToast();
@@ -147,14 +148,14 @@ export const InventoryPage: React.FC = () => {
   );
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto min-h-[calc(100vh-4rem)]">
+    <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto h-full overflow-y-auto">
       
       {/* Selector de Pestañas (Brechas B1 y B10) */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto w-full pb-1">
           <button
             onClick={() => setActiveTab('platos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
+            className={`min-h-10 shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
               activeTab === 'platos'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -165,7 +166,7 @@ export const InventoryPage: React.FC = () => {
           
           <button
             onClick={() => setActiveTab('insumos')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
+            className={`min-h-10 shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
               activeTab === 'insumos'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -181,7 +182,7 @@ export const InventoryPage: React.FC = () => {
                 setSelectedProductoReceta(Number(productos[0].id));
               }
             }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
+            className={`min-h-10 shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold uppercase transition-all cursor-pointer ${
               activeTab === 'recetas'
                 ? 'bg-slate-900 text-white shadow-xs'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
@@ -230,15 +231,15 @@ export const InventoryPage: React.FC = () => {
                   });
                   setShowInsumoModal(true);
                 }}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="min-h-10 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="h-4 w-4" /> Nuevo Insumo
               </button>
             )}
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <table className="w-full text-left text-xs">
+          <div className="bg-white border border-slate-200 rounded-lg overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   <th className="py-2.5 px-4 font-bold text-slate-600">Nombre del Insumo</th>
@@ -275,7 +276,7 @@ export const InventoryPage: React.FC = () => {
                           {insumo.unidadMedida}
                         </td>
                         <td className="py-3 px-4 text-slate-700">
-                          S/ {Number(insumo.costoUnitario || 0).toFixed(2)}
+                          {formatUnitCost(insumo.costoUnitario)}
                         </td>
                         <td className="py-3 px-4">
                           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
@@ -294,7 +295,7 @@ export const InventoryPage: React.FC = () => {
                                 setFormInsumo(insumo);
                                 setShowInsumoModal(true);
                               }}
-                              className="p-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded"
+                              className="min-h-10 min-w-10 inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded"
                               title="Editar Insumo"
                             >
                               <Edit2 className="h-4 w-4" />
@@ -351,15 +352,15 @@ export const InventoryPage: React.FC = () => {
               {isAdmin && selectedProductoReceta && (
                 <button
                   onClick={() => setShowAddRecetaModal(true)}
-                  className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  className="min-h-10 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" /> Agregar Insumo
                 </button>
               )}
             </div>
 
-            <div className="border border-slate-100 rounded-lg overflow-hidden">
-              <table className="w-full text-left text-xs">
+            <div className="border border-slate-100 rounded-lg overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-100">
                   <tr>
                     <th className="py-2.5 px-3 font-bold text-slate-600">Insumo Requerido</th>
